@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Dashboard monitoring SNT</title>
+<meta name="claude:search" content="Dashboard peta monitoring pembangunan SNT: status survei dan kesiapan lahan tiap lokasi, serta jarak dari SNT ke kecamatan terjauh di kabupatennya. Klik titik untuk melihat peta kecamatan berwarna menurut jarak, garis ke kecamatan terjauh, dan jawaban instrumen survei. Ada tab matriks kesiapan lahan, rekap jarak, dan daftar data yang perlu dicek.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1524);--ink:light-dark(#14213d,#edf2f9);--mu:light-dark(#536078,#a4b1c6);--ln:light-dark(#d9e0ea,#2a384f);--sf:light-dark(#f1f5fa,#15213a);
+--tua:light-dark(#1b3361,#132548);--biru:light-dark(#2f5c9e,#86a9dc);--or:#dfae34;--laut:light-dark(#eef2f8,#081020);--darat:light-dark(#cdd5df,#26334a);--tepi:light-dark(#fff,#0c1524);--ac:light-dark(#c2410c,#ff8a4c);
+--q1:light-dark(#e4ebf6,#1a2b4f);--q2:light-dark(#b4c5e2,#264780);--q3:light-dark(#6f8fc6,#3d6cb5);--q4:light-dark(#33599b,#82a6db);--q5:light-dark(#1b3361,#dbe5f5);
+--siap:light-dark(#12834a,#3fc07d);--catatan:#dfae34;--belum_siap:light-dark(#c2410c,#ff7a45);--belum:light-dark(#fff,#0c1524);--bangunan:light-dark(#8491a5,#7d8aa0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:1px}[hidden]{display:none!important}
+.pad{padding-inline:max(16px,2vw)}.n{text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--tua);color:#fff;padding-block:16px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center;justify-content:space-between}
+.merek{display:flex;gap:14px;align-items:center}
+.logo{flex:none;width:68px;height:68px;border-radius:14px;background:#fff;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.25)}.logo img{width:54px;height:auto;display:block}
+.sup{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--or)}
+h1{font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.1}
+.sub{font-size:14px;color:#c3cfe4;margin-top:3px}
+.kpi{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.kpi>div{display:flex;flex-direction:column;min-width:130px;padding:8px 14px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+.kpi dt{font-size:13px;color:#c3cfe4;display:flex;align-items:center}.kpi .dot{border-color:#fff}
+.kpi dd{order:-1;margin:0;font-size:25px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:#fff}.kpi dd small{font-size:14px;font-weight:600;color:#c3cfe4}
+.kpi dd button{background:none;border:0;padding:0;font:inherit;line-height:inherit;color:inherit;text-align:left}
+.meter{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.16);margin:5px 0 3px}.meter i{display:block;height:100%;border-radius:3px;background:var(--or)}
+.kpi [data-kst]{cursor:pointer;transition:background .15s,border-color .15s}.kpi [data-kst]:hover{background:rgba(255,255,255,.14)}
+.kpi .aktif{background:rgba(223,174,52,.2);border-color:var(--or);box-shadow:inset 0 -3px 0 var(--or)}
+nav{background:var(--tua);display:flex;overflow-x:auto;border-top:1px solid rgba(255,255,255,.12)}nav button{flex:none;min-height:46px;padding:0 16px;background:none;border:0;border-bottom:4px solid transparent;color:#c3cfe4;font-weight:600}
+nav button:hover{color:#fff}nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--or)}
+</style>
+<header class="pad"><div class="merek"><span class="logo"><img src="/*LOGO*/" alt="Logo Sekolah Nasional Terintegrasi"></span><div><p class="sup">Sekolah Nasional Terintegrasi</p><h1>Dashboard monitoring SNT</h1><p class="sub" id="sub"></p></div></div><dl class="kpi" id="kpi"></dl></header>
+<nav class="pad" role="tablist" id="tab"></nav>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);height:clamp(520px,calc(100vh - 150px),900px);border-bottom:1px solid var(--ln)}
+.petawrap{position:relative;isolation:isolate}#kanvas{position:absolute;inset:0;background:var(--laut);font:inherit}
+aside{border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);height:auto}.petawrap{height:min(60vh,460px)}aside{border-left:0;border-top:1px solid var(--ln)}#gulir{max-height:620px}}
+.atas{position:absolute;z-index:500;top:12px;left:56px;right:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.atas>*{pointer-events:auto}.atas button,.atas select{min-height:44px;background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:0 14px;font-weight:600;font-size:16px}
+.legenda{position:absolute;z-index:500;left:12px;bottom:12px;max-width:calc(100% - 24px);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;font-size:13px;box-shadow:0 2px 10px rgba(10,20,40,.12)}
+.legenda b{display:block;margin-bottom:4px}.skala{display:flex}.skala span{flex:1;min-width:46px;text-align:center;white-space:nowrap;padding:0 3px}.skala i{display:block;height:10px;margin-inline:-3px;border:1px solid var(--tepi)}
+.titik{display:flex;flex-wrap:wrap;gap:2px 6px;margin-left:-6px}.titik button{display:inline-flex;align-items:center;min-height:32px;padding:0 6px;background:none;border:0;border-radius:6px;font-size:13px}.titik button:hover{background:var(--sf)}.titik button[aria-pressed=true]{background:var(--sf);box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:600}.titik.saring button[aria-pressed=false]{opacity:.5}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-1px;flex:none}
+.leaflet-tooltip.t{background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:8px;box-shadow:none;font-size:14px;padding:5px 9px;line-height:1.4}
+.leaflet-tooltip.t::before{display:none}.leaflet-tooltip.t.jauh{background:var(--ac);color:light-dark(#fff,#111);border-color:transparent;font-weight:600}
+.leaflet-bar a{background:var(--bg);color:var(--ink);border-color:var(--ln)!important}.leaflet-container .leaflet-control-attribution{background:var(--bg);color:var(--mu);font-size:12px}.leaflet-control-attribution a{color:inherit}
+</style>
+<main id="h-peta">
+<div class="petawrap"><div id="kanvas" role="region" aria-label="Peta lokasi SNT"></div>
+<div class="atas"><button id="semua" hidden>Semua SNT</button><select id="dasar" aria-label="Peta dasar" hidden><option value="">Peta polos</option><option value="World_Street_Map">Peta jalan</option><option value="World_Imagery">Citra satelit</option></select></div>
+<div class="legenda" id="legenda"></div></div>
+<style>
+.kepala{padding:14px 16px 12px;border-bottom:1px solid var(--ln);display:grid;gap:8px}.kepala h2{font-size:19px;font-weight:800;line-height:1.2}.kepala>span{font-size:15px;color:var(--mu)}
+.alat{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alat input{grid-column:1/-1}.alat input,.alat select{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:0 10px;width:100%;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--biru);border-radius:8px;overflow:hidden}.seg button{min-height:44px;border:0;background:var(--bg);font-weight:600}.seg button[aria-pressed=true]{background:var(--tua);color:#fff}
+#gulir{overflow-y:auto;flex:1}
+.brs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:9px 16px 10px;font-size:15px;line-height:1.35}
+.brs:hover{background:var(--sf)}.brs[aria-pressed=true]{background:var(--sf);box-shadow:inset 0 0 0 2px var(--ac)}
+.brs b{font-weight:600}.brs .km{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}.brs small{font-size:13px;color:var(--mu)}.brs small.kn{text-align:right}
+.bar{grid-column:1/-1;height:7px;background:var(--sf);border-radius:0 4px 4px 0;margin-top:3px}.bar i{display:block;height:100%;border-radius:0 4px 4px 0}
+.besar{font-size:50px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.besar small{font-size:21px}
+.det{padding:14px 16px;display:grid;gap:12px;border-bottom:1px solid var(--ln);font-size:15px}.det>a,.rute a,.rute button{font-weight:600;min-height:44px}
+.rute{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.rute a{color:inherit;display:inline-flex;align-items:center;text-underline-offset:3px}.rute button{background:var(--tua);color:#fff;border:0;border-radius:8px;padding:0 14px}
+.awas{background:light-dark(#fff1d3,#3b2d0c);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45}.awas p+p{margin-top:6px}
+.stat{font-weight:800;font-size:17px;display:flex;align-items:center}
+.prog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0}.prog dt{color:var(--mu)}.prog dd{margin:0;font-weight:600}
+.asp h3{font-size:15px;font-weight:800;display:flex;justify-content:space-between;gap:10px}.asp h3 span{font-weight:600;color:var(--mu);font-size:14px}
+.asp div{display:grid;grid-template-columns:20px 118px minmax(0,1fr);gap:0 8px;font-size:14px;padding:5px 0;border-top:1px solid var(--ln);line-height:1.4}.asp div span:nth-child(2){color:var(--mu)}
+.tkn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font-size:12px;font-weight:800;line-height:1}
+.beres{background:var(--siap);color:light-dark(#fff,#06170e)}.proses{background:var(--or);color:#241800}.belumx{background:var(--belum_siap);color:light-dark(#fff,#1d0800)}.lain{background:var(--ln);color:var(--ink)}
+details{border-top:1px solid var(--ln)}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:20px;font-weight:800}details[open] summary::before{content:"–"}details p{white-space:pre-line;font-size:14px;padding-bottom:12px;overflow-wrap:anywhere}
+.lnk{display:flex;flex-wrap:wrap;gap:0 16px}.lnk a{color:inherit;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center;text-underline-offset:3px}
+.kosong{padding:20px 16px;color:var(--mu)}
+</style>
+<aside><div class="kepala" id="kepala"></div><div id="gulir" aria-live="polite"></div></aside>
+</main>
+<style>
+section{padding-block:26px 44px}section h2{font-size:25px;font-weight:800;line-height:1.15;padding-left:12px;border-left:5px solid var(--or)}.judul{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.judul button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--tua);color:#fff;font-weight:600}
+.ket{color:var(--mu);font-size:15px;max-width:80ch;margin-bottom:16px}.ket .tkn{vertical-align:-4px;margin:0 4px 0 10px}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;color:var(--mu);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 12px 8px 0;vertical-align:bottom}td{padding:9px 12px 9px 0;border-bottom:1px solid var(--ln);vertical-align:top}td.n{font-weight:600}
+td button{background:none;border:0;padding:0;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+#mx{width:auto;min-width:100%}#mx th,#mx td{padding:7px 4px}#mx td:not(:first-child):not(:nth-child(2)){text-align:center}#mx thead tr:first-child th{border-bottom:0;color:var(--ink);font-weight:800;padding-left:6px;white-space:nowrap}
+#mx .v{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:13px;margin:auto;line-height:1.2}#mx .g,#mx thead tr:first-child th:nth-child(n+4){border-left:2px solid var(--ln)}#mx td:nth-child(2){white-space:nowrap;padding-right:14px}#mx td:first-child{padding-right:14px;white-space:nowrap}
+h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px}.keping{display:flex;flex-wrap:wrap;gap:8px}.keping button{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:0 12px;font-size:15px;font-weight:600}.keping button:hover{background:var(--sf)}
+.cekl{list-style:none;padding:0;border-top:2px solid var(--ink)}.cekl li{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto;gap:4px 20px;padding:11px 0;border-bottom:1px solid var(--ln);font-size:15px}.cekl b button{background:none;border:0;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}.cekl a{color:inherit;font-weight:600;text-underline-offset:3px}.cekl p+p{margin-top:5px}
+.ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:4px 0 6px}
+.kartu{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px 18px}
+.kartu h3{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);margin-bottom:10px}
+.angka{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.angka small{font-size:22px;margin-left:2px}
+.mu{color:var(--mu);font-size:14px;margin:6px 0 12px}
+.tumpuk{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--ln)}.tumpuk i{display:block;min-width:4px}
+.kunci{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:5px;font-size:14px}.kunci li{display:flex;align-items:center}.kunci b{margin-left:auto;font-variant-numeric:tabular-nums}
+.kunci.baris{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mu)}.kunci .tkn{margin-right:6px}
+.aspek{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px;margin-bottom:11px}.aspek b{font-variant-numeric:tabular-nums}.aspek .tumpuk{grid-column:1/-1;height:9px}
+.kendala{list-style:none;padding:0;margin:0}.kendala li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--ln);font-size:14px}.kendala li:first-child{border-top:0;padding-top:0}
+.kendala small{display:block;color:var(--mu);font-size:12px}.kendala li>span:last-child{display:flex;gap:5px;align-items:center;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}
+.mxk{padding:6px 12px 4px;overflow-x:auto}#mx tbody tr:hover{background:var(--bg)}#mx tbody tr:last-child td{border-bottom:0}
+#mx thead tr:first-child th:nth-child(n+4){box-shadow:inset 0 3px 0 var(--or);padding-top:9px}
+.skor{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mu);font-size:13px;padding-inline:10px!important}.skor b{color:var(--ink);font-size:15px}.mini{display:block;width:60px;height:5px;border-radius:3px;background:var(--ln);margin:4px auto 0}.mini i{display:block;height:100%;border-radius:3px;background:var(--siap)}
+#mx tfoot td:first-child{text-align:left}#mx tfoot td{text-align:center;font-size:13px;color:var(--mu);font-weight:800;border-bottom:0;border-top:2px solid var(--ln);font-variant-numeric:tabular-nums}
+.provs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.prov{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.prov h4{margin:0 0 8px;font-size:14px;font-weight:800;display:flex;justify-content:space-between;gap:10px}.prov h4 span{color:var(--mu);font-weight:600}.prov .keping button{min-height:38px;font-size:14px}
+.ringkas.empat{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.tautan{background:none;border:0;padding:0;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.hist{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px 10px;align-items:center;font-size:14px}.hist>span:nth-child(3n+1){color:var(--mu);white-space:nowrap}
+.hist>span:nth-child(3n+2){height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.hist i{display:block;height:100%;border-radius:4px;min-width:3px}.hist b{font-variant-numeric:tabular-nums;text-align:right}
+.tbj tbody tr:hover{background:var(--bg)}.tbj tbody tr:last-child td{border-bottom:0}.tbj th:first-child,.tbj td:first-child{padding-left:4px}
+.jb{display:flex;align-items:center;gap:10px;min-width:190px}.jb b{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}.jb span{flex:1;height:9px;background:var(--bg);border-radius:4px;overflow:hidden}.jb i{display:block;height:100%;border-radius:4px}
+.chip{display:inline-block;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--ln);white-space:nowrap}.chip.laut{background:light-dark(#fde7d9,#4a2412);border-color:transparent;color:light-dark(#9a3412,#ffb38a)}
+@media(max-width:600px){#mx .st{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#mx td:nth-child(2){padding-right:4px}}
+@media(max-width:860px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:2px 0;text-align:left;padding-left:9.5em}.stack td::before{content:attr(data-l);float:left;width:9em;margin-left:-9.5em;color:var(--mu);font-weight:400}.cekl li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pad" id="h-kesiapan" hidden><div class="judul"><h2 id="jmx"></h2></div>
+<div class="ringkas" id="rk"></div>
+<h3 class="sub">Matriks kesiapan per lokasi</h3>
+<p class="ket">Isi matriks mengikuti jawaban GForm terakhir untuk tiap lokasi, diurutkan dari yang paling banyak butir beres. Klik nama lokasi untuk membuka detailnya.<br><span class="tkn beres" style="margin-left:0">✓</span>beres<span class="tkn proses">~</span>masih proses atau perlu tindak lanjut<span class="tkn belumx">!</span>belum ada atau jadi kendala</p>
+<div class="kartu mxk"><table id="mx"></table></div><h3 class="sub" id="jbl"></h3><p class="ket">Dikelompokkan per provinsi. Klik nama lokasi untuk melihatnya di peta.</p><div class="provs" id="bl"></div></section>
+<section class="pad" id="h-jarak" hidden><div class="judul"><h2>Jarak SNT ke kecamatan terjauh</h2><button id="salin">Salin tabel ke spreadsheet</button></div>
+<div class="ringkas empat" id="rj"></div>
+<h3 class="sub">Rincian per lokasi</h3>
+<p class="ket">Diurutkan dari yang paling jauh. Jarak dihitung garis lurus dari titik SNT ke titik tengah kecamatan, jadi lewat jalan pasti lebih jauh. “Ujung wilayah” adalah titik batas kecamatan yang paling jauh dari SNT. “Beda daratan” berarti kecamatan itu tidak tersambung darat menurut batas wilayah, jadi kemungkinan perlu menyeberang.</p>
+<div class="kartu mxk"><table class="stack tbj"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div></section>
+<section class="pad" id="h-cek" hidden><div class="judul"><h2 id="jck"></h2></div>
+<p class="ket">Ini temuan otomatis saat file diolah. Koordinat yang dikoreksi sudah dipakai di peta, tapi sebaiknya dibetulkan juga di file aslinya.</p><ul class="cekl" id="ck"></ul></section>
+<script>/*LEAFLET_JS*/</script>
+<script>const DB=/*DATA*/null;</script>
+<script>
+{
+const $=q=>document.querySelector(q),D=DB.snt;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}),f1=x=>x.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}),km=x=>x==null?'–':f1(x)+' km';
+const ST={siap:'Siap dibangun',catatan:'Siap dengan catatan',belum_siap:'Belum siap',belum:'Belum disurvei',bangunan:'Sudah ada bangunan'};
+const TK={beres:['beres','✓','Beres'],proses:['proses','~','Proses'],belum:['belumx','!','Belum'],lain:['lain','?','Tidak terbaca']};
+const tkn=(n,t='')=>`<span class="tkn ${TK[n][0]}" title="${esc(t)}" aria-label="${TK[n][2]}">${TK[n][1]}</span>`;
+const dot=s=>`<i class="dot" style="background:var(--${s})"></i>`;
+D.forEach((d,i)=>{d.i=i;d.jauh=d.jarak[0];d.jd=d.jarak.find(j=>!j.laut);d.pdk=d.nama.replace(/^SNT /,'');d.id='snt-'+d.pdk.toLowerCase().replace(/[^a-z0-9]+/g,'-')});
+const PT=D.filter(d=>d.status!=='bangunan'),SV=PT.filter(d=>d.survei),BL=PT.filter(d=>!d.survei);
+
+const BK=[10,25,50,75],wj=v=>`var(--q${1+BK.filter(x=>v>=x).length})`;
+const S={sel:null,kec:null,mode:'lahan',status:'',cari:'',isi:'jarak',tab:'peta'};
+const urut=D.map(d=>d.jauh.km).sort((a,b)=>a-b),m=urut.length/2,med=urut.length%2?urut[Math.floor(m)]:(urut[m-1]+urut[m])/2;
+const KP=[{l:'Lokasi dipantau',v:PT.length},{l:`Sudah disurvei · ${Math.round(SV.length/PT.length*100)}%`,v:`${SV.length}<small> dari ${PT.length}</small>`,m:SV.length/PT.length,s:'sudah'},
+ ...['siap','catatan','belum_siap'].map((s,i)=>({l:ST[s],v:PT.filter(d=>d.status===s).length,s,i,d:1})).filter(x=>x.i<2||x.v),{l:'Median jarak ke kec. terjauh',v:km(med)}];
+$('#kpi').innerHTML=KP.map(k=>`<div${k.s?` data-kst="${k.s}"`:''}><dt>${k.d?dot(k.s):''}${k.l}</dt><dd>${k.s?`<button aria-pressed="false" aria-label="Tampilkan di peta: ${k.l}" title="Klik untuk tampilkan di peta">${k.v}</button>`:k.v}${k.m!=null?`<span class="meter"><i style="width:${k.m*100}%"></i></span>`:''}</dd></div>`).join('');
+$('#sub').textContent=`Kesiapan lahan dan jarak layanan${DB.dibuat?' · Data per '+DB.dibuat:''}`;
+
+// ----- peta -----
+const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const map=L.map('kanvas',{zoomSnap:.25,minZoom:3,maxZoom:17,zoomAnimation:!tenang,fadeAnimation:!tenang});
+map.attributionControl.setPrefix('');map.attributionControl.addAttribution('Batas wilayah: BIG 2026');
+const NUS=L.latLngBounds([[-11,95],[6,141]]);map.fitBounds(NUS,{padding:[14,14]});
+for(const [n,z] of [['dasar',250],['kec',300],['garis',450],['titik',460]]){map.createPane(n);map.getPane(n).style.zIndex=z}
+map.getPane('garis').style.pointerEvents='none';
+const lDasar=L.geoJSON({type:'FeatureCollection',features:DB.dasar.map(c=>({type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:c}}))},
+ {pane:'dasar',interactive:false,style:{fillColor:'var(--darat)',fillOpacity:1,color:'var(--tepi)',weight:.8}}).addTo(map);
+const lKec=L.featureGroup().addTo(map),lGaris=L.featureGroup().addTo(map),lJalan=L.featureGroup().addTo(map),lTitik=L.featureGroup().addTo(map);
+let ubin=null,poli={},daring=false,noRute=0;
+function pasangUbin(v){if(ubin){ubin.remove();ubin=null}
+ if(v)ubin=L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${v}/MapServer/tile/{z}/{y}/{x}`,{maxZoom:17,attribution:'Esri'}).addTo(map);
+ lDasar.setStyle({fillOpacity:v?0:1,opacity:v?0:1});gayaKec()}
+$('#dasar').onchange=e=>pasangUbin(e.target.value);
+const gayaKec=()=>{const d=D[S.sel];if(!d)return;for(const j of d.jarak){const p=poli[j.kode];if(!p)continue;const a=j.kode===S.kec;
+ p.setStyle({fillColor:wj(j.km),fillOpacity:ubin?.45:1,color:a?'var(--ac)':'var(--tepi)',weight:a?3:1});if(a)p.bringToFront()}};
+function gambarTitik(){lTitik.clearLayers();const semua=S.sel==null;
+ for(const d of semua?[...saring()].sort((a,b)=>!!a.survei-!!b.survei):[D[S.sel]]){
+  const c=L.circleMarker([d.lat,d.lon],{pane:'titik',radius:semua?(map.getSize().x<600?6:9):8,color:semua?'var(--ink)':'var(--bg)',weight:semua?1.5:3,fillColor:!semua?'var(--ink)':S.mode==='lahan'?`var(--${d.status})`:wj(d.jauh.km),fillOpacity:1});
+  c.bindTooltip(semua?`<b>${esc(d.nama)}</b><br>${ST[d.status]}<br>Terjauh: Kec. ${esc(d.jauh.nama)}, ${km(d.jauh.km)}`:`<b>${esc(d.nama)}</b>`,{className:'t',direction:'top',offset:[0,-8],opacity:1});
+  if(semua)c.on('click',()=>pilih(d.i));c.addTo(lTitik)}}
+function gambarGaris(){lGaris.clearLayers();lJalan.clearLayers();noRute++;const d=D[S.sel];if(!d)return;const j=d.jarak.find(x=>x.kode===S.kec),ll=[[d.lat,d.lon],[j.lat,j.lon]];
+ L.polyline(ll,{pane:'garis',color:'var(--bg)',weight:6}).addTo(lGaris);L.polyline(ll,{pane:'garis',color:'var(--ac)',weight:3,dashArray:j.laut?'7 6':null}).addTo(lGaris);
+ L.circleMarker(ll[1],{pane:'garis',radius:6,color:'var(--bg)',weight:2,fillColor:'var(--ac)',fillOpacity:1,interactive:false}).bindTooltip(`Kec. ${esc(j.nama)}, ${km(j.km)}`,{permanent:true,direction:j.lat>=d.lat?'top':'bottom',offset:[0,j.lat>=d.lat?-7:7],className:'t jauh',opacity:1}).addTo(lGaris)}
+function legenda(){const lahan=S.sel==null&&S.mode==='lahan';
+ document.querySelectorAll('#kpi [data-kst]').forEach(x=>{const a=x.dataset.kst===S.status;x.classList.toggle('aktif',a);x.querySelector('button').setAttribute('aria-pressed',a)});
+ $('#legenda').innerHTML=lahan?`<b>Kesiapan lahan</b><div class="titik${ST[S.status]?' saring':''}">${Object.keys(ST).filter(s=>D.some(d=>d.status===s)).map(s=>`<button data-st="${s}" aria-pressed="${S.status===s}" title="${S.status===s?'Klik lagi untuk menampilkan semua':'Tampilkan hanya '+ST[s]}">${dot(s)}${ST[s]}</button>`).join('')}</div>`
+ :`<b>${S.sel==null?'Jarak SNT ke kecamatan terjauh (km)':'Jarak kecamatan dari SNT (km)'}</b><div class="skala">${['< 10','10–24','25–49','50–74','≥ 75'].map((t,i)=>`<span><i style="background:var(--q${i+1})"></i>${t}</span>`).join('')}</div>`}
+
+// ----- jarak jalan (OSRM), hanya kalau ada internet -----
+async function hitungJalan(b){const d=D[S.sel],j=d.jarak.find(x=>x.kode===S.kec),no=++noRute;b.disabled=true;b.textContent='Menghitung…';
+ try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${d.lon},${d.lat};${j.lon},${j.lat}?overview=full&geometries=geojson`);const x=await r.json();if(no!==noRute)return;
+  const rt=x.routes[0],meleset=Math.max(...x.waypoints.map(w=>w.distance))/1000;lJalan.clearLayers();
+  L.geoJSON(rt.geometry,{pane:'garis',interactive:false,style:{color:'var(--ink)',weight:4,opacity:.85}}).addTo(lJalan);
+  $('#jalan').innerHTML=`<b>Lewat jalan ± ${km(rt.distance/1000)}</b>${meleset>2?`, belum termasuk ${km(meleset)} dari jalan terdekat ke titik tujuan`:''}`}
+ catch{if(no===noRute)$('#jalan').textContent='Rute jalan tidak ditemukan. Coba lewat Google Maps.'}}
+
+// ----- panel -----
+function saring(){const q=S.cari.toLowerCase();return D.filter(d=>(!q||(d.nama+' '+d.kab+' '+d.prov+' '+d.jauh.nama).toLowerCase().includes(q))&&(!S.status||(S.status==='sudah'?!!d.survei:d.status===S.status)))
+ .sort((a,b)=>S.mode==='lahan'&&!!b.survei-!!a.survei||b.jauh.km-a.jauh.km)}
+const maks=Math.max(...D.map(d=>d.jauh.km)),bar=(v,mx)=>`<span class="bar"><i style="width:${Math.max(1,v/mx*100)}%;background:${wj(v)}"></i></span>`;
+function daftar(){$('#gulir').innerHTML=saring().map(d=>`<button class="brs" data-i="${d.i}"><b>${esc(d.pdk)}</b><span class="km">${km(d.jauh.km)}</span><small>${dot(d.status)}${ST[d.status]}</small><small class="kn">ke Kec. ${esc(d.jauh.nama)}</small>${S.mode==='jarak'?bar(d.jauh.km,maks):''}</button>`).join('')||'<p class="kosong">Tidak ada SNT yang cocok dengan pencarian ini.</p>'}
+function isiJarak(d){const j=d.jarak.find(x=>x.kode===S.kec),t=j===d.jauh;
+ return `<div class="det"><div><div class="besar">${f1(j.km)} <small>km</small></div><div>${t?'ke kecamatan terjauh':'ke kecamatan'}, <b>${esc(j.nama)}</b>${j.ujung?`. Sampai ujung wilayahnya ${km(j.ujung)}.`:''}${j.geser?' Diukur ke bagian kecamatan yang sedaratan dengan SNT.':''}</div></div>
+ ${j.laut?`<p class="awas">Beda daratan dengan SNT, kemungkinan perlu menyeberang.${t&&d.jd?` Terjauh yang sedaratan: ${esc(d.jd.nama)}, ${km(d.jd.km)}.`:''}</p>`:''}
+ <div class="rute"><span id="jalan">${daring?'<button data-jalan>Hitung jarak jalan</button>':''}</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${d.lat},${d.lon}&destination=${j.lat},${j.lon}&travelmode=driving">Rute di Google Maps</a></div>
+ ${d.mutu!=='ok'?`<p class="awas">Titik SNT ini hasil koreksi: ${esc(d.cek[0])}.</p>`:''}</div>`
+ +d.jarak.map(x=>`<button class="brs" data-k="${esc(x.kode)}" aria-pressed="${x.kode===S.kec}"><b>${esc(x.nama)}</b><span class="km">${km(x.km)}</span>${x.laut?'<small>beda daratan</small>':''}${bar(x.km,d.jauh.km)}</button>`).join('')}
+function isiLahan(d){const s=d.survei;if(!s)return `<div class="det"><div class="stat">${dot(d.status)}${ST[d.status]}</div><p>${d.status==='bangunan'?'Lokasi ini sudah ada bangunannya, jadi tidak masuk survei lahan.':'Belum ada jawaban GForm untuk lokasi ini. Setelah tim teknis mengisi, jalankan ulang script-nya.'}</p></div>`;
+ const asp=[...new Set(s.butir.map(b=>b.aspek))],c=d.cek.filter(x=>/^(Status akhir|ID lokasi)/.test(x));
+ return `<div class="det"><div class="stat">${dot(d.status)}${ST[d.status]}</div>${c.length?`<div class="awas">${c.map(x=>`<p>${esc(x)}.</p>`).join('')}</div>`:''}
+ <dl class="prog"><dt>Tanggal survei</dt><dd>${esc(s.tgl||'–')}</dd><dt>Luas lahan</dt><dd>${s.luas!=null?nf.format(s.luas)+' ha':esc(s.luasAsli||'–')}</dd><dt>Status awal tanah</dt><dd>${esc(s.awal||'–')}</dd><dt>Peralihan hak</dt><dd>${esc(s.peralihan||'–')}</dd><dt>Alamat</dt><dd>${esc(s.alamat||'–')}</dd><dt>Surveyor</dt><dd>${esc(s.petugas||'–')}</dd></dl>
+ ${asp.map(a=>{const b=s.butir.filter(x=>x.aspek===a);return `<div class="asp" style="display:block;border:0;padding:0"><h3>${esc(a)}<span>${b.filter(x=>x.nilai==='beres').length} dari ${b.length} beres</span></h3>${b.map(x=>`<div>${tkn(x.nilai)}<span>${esc(x.nama)}</span><span>${esc(x.jawab)}</span></div>`).join('')}</div>`}).join('')}
+ <div>${s.teks.map((t,i)=>`<details${i?'':' open'}><summary>${esc(t.judul)}</summary><p>${esc(t.isi)}</p></details>`).join('')}</div>
+ ${s.link.length?`<div><b>Berkas di Drive</b><div class="lnk">${s.link.map(l=>`<a target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.nama)}</a>`).join('')}</div></div>`:''}
+ ${d.riwayat.length?`<div><b>Survei sebelumnya</b>${d.riwayat.map(r=>`<p>${esc(r.tgl)}: ${esc(r.akhir)}</p>`).join('')}</div>`:''}</div>`}
+function panel(){
+ if(S.sel==null){$('#kepala').innerHTML=`<h2>Pilih lokasi SNT</h2><div class="alat"><input id="cari" type="search" placeholder="Cari kabupaten atau kecamatan" aria-label="Cari lokasi" autocomplete="off">
+  <select id="mode" aria-label="Warna peta"><option value="lahan">Kesiapan lahan</option><option value="jarak">Jarak terjauh</option></select>
+  <select id="status" aria-label="Saring status"><option value="">Semua status</option><option value="sudah">Sudah disurvei</option>${Object.keys(ST).filter(s=>D.some(d=>d.status===s)).map(s=>`<option value="${s}">${ST[s]}</option>`).join('')}</select></div>`;
+  $('#cari').value=S.cari;$('#mode').value=S.mode;$('#status').value=S.status;
+  $('#cari').oninput=e=>{S.cari=e.target.value;daftar();gambarTitik()};$('#mode').onchange=e=>{S.mode=e.target.value;daftar();gambarTitik();legenda()};$('#status').onchange=e=>{S.status=e.target.value;daftar();gambarTitik();legenda()};daftar();return}
+ const d=D[S.sel];$('#kepala').innerHTML=`<h2>${esc(d.nama)}</h2><span>Kec. ${esc(d.kec)}, ${esc(d.kab.replace(/^Kabupaten /,'Kab. '))}, ${esc(d.prov)}</span><div class="seg"><button data-isi="jarak" aria-pressed="${S.isi==='jarak'}">Jarak</button><button data-isi="lahan" aria-pressed="${S.isi==='lahan'}">Kesiapan lahan</button></div>`;
+ $('#gulir').innerHTML=S.isi==='jarak'?isiJarak(d):isiLahan(d)}
+$('#kepala').onclick=e=>{const b=e.target.closest('[data-isi]');if(b){S.isi=b.dataset.isi;panel();$('#gulir').scrollTop=0}};
+$('#gulir').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i!=null)pilih(+b.dataset.i);else if(b.dataset.k){const y=$('#gulir').scrollTop;S.kec=b.dataset.k;gayaKec();gambarGaris();panel();$('#gulir').scrollTop=y}else if('jalan' in b.dataset)hitungJalan(b)};
+// peta jalan, satelit, dan jarak jalan hanya ditawarkan kalau internetnya bisa dijangkau
+{const uji=new Image();uji.onload=()=>{daring=true;$('#dasar').hidden=false;if(S.sel!=null&&S.isi==='jarak')panel()};uji.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/4/8/12'}
+
+// ----- pindah tampilan -----
+const alamat=h=>{try{history.replaceState(null,'','#'+h)}catch{}};
+function pasSudut(){const d=D[S.sel];if(!d){map.fitBounds(NUS,{animate:false,padding:[14,14]});return}
+ const sisi=Math.min(90,map.getSize().x*.2);map.fitBounds(lKec.getBounds().extend([d.lat,d.lon]),{animate:false,paddingTopLeft:[sisi,sisi<90?110:70],paddingBottomRight:[sisi,80]})}
+function pilih(i,isi){S.sel=i;if(isi)S.isi=isi;lKec.clearLayers();poli={};$('#semua').hidden=i==null;
+ if(i!=null){const d=D[i];S.kec=d.jauh.kode;
+  for(const j of d.jarak){const c=DB.geo[d.kodeKab][j.kode];if(!c)continue;
+   poli[j.kode]=L.geoJSON({type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:c}},{pane:'kec'}).bindTooltip(`<b>Kec. ${esc(j.nama)}</b><br>${km(j.km)} dari SNT`,{className:'t',sticky:true,opacity:1}).on('click',()=>{S.kec=j.kode;S.isi='jarak';gayaKec();gambarGaris();panel()}).addTo(lKec)}}
+ pasSudut();gayaKec();gambarGaris();gambarTitik();legenda();panel();$('#gulir').scrollTop=0;alamat(i==null?'peta':D[i].id)}
+$('#semua').onclick=()=>pilih(null);
+$('#legenda').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;S.status=S.status===b.dataset.st?'':b.dataset.st;const sel=$('#status');if(sel)sel.value=S.status;daftar();gambarTitik();legenda()};
+$('#kpi').onclick=e=>{const b=e.target.closest('[data-kst]');if(!b)return;S.status=S.status===b.dataset.kst?'':b.dataset.kst;S.mode='lahan';buka('peta');if(S.sel!=null)pilih(null);else{panel();gambarTitik();legenda();alamat('peta')}};
+const TAB=[['peta','Peta'],['kesiapan','Kesiapan lahan'],['jarak','Rekap jarak'],['cek','Cek data']];
+$('#tab').innerHTML=TAB.map(t=>`<button role="tab" data-t="${t[0]}" id="t-${t[0]}" aria-controls="h-${t[0]}">${t[1]}</button>`).join('');
+function buka(t){S.tab=t;for(const [k] of TAB){$('#h-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)}if(t==='peta'){map.invalidateSize();pasSudut()}}
+$('#tab').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;buka(b.dataset.t);alamat(b.dataset.t==='peta'&&S.sel!=null?D[S.sel].id:b.dataset.t)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-buka]');if(b){buka('peta');pilih(+b.dataset.buka,b.dataset.ke);scrollTo(0,0)}});
+const dariHash=()=>{const h=location.hash.slice(1),n=D.findIndex(d=>d.id===h);if(n>=0){buka('peta');pilih(n)}else if(TAB.some(t=>t[0]===h)&&h!=='peta')buka(h);else{buka('peta');pilih(null)}};
+
+// ----- tab kesiapan lahan -----
+$('#jmx').textContent=`${SV.length} dari ${PT.length} lokasi sudah disurvei`;
+{const NL=['beres','proses','belum','lain'],WN={beres:'var(--siap)',proses:'var(--or)',belum:'var(--belum_siap)',lain:'var(--mu)'};
+ const tumpuk=seg=>`<div class="tumpuk">${seg.filter(s=>s[1]).map(s=>`<i style="flex:${s[1]};background:${s[0]}" title="${esc(s[2])}: ${s[1]}"></i>`).join('')}</div>`;
+ const SS=['siap','catatan','belum_siap','belum'].map(s=>[s,PT.filter(d=>d.status===s).length]).filter(x=>x[1]);
+ let rk=`<div class="kartu"><h3>Progres survei</h3><div class="angka">${Math.round(SV.length/PT.length*100)}<small>%</small></div><p class="mu">${SV.length} dari ${PT.length} lokasi sudah disurvei</p>
+  ${tumpuk(SS.map(([s,n])=>[s==='belum'?'var(--ln)':`var(--${s})`,n,ST[s]]))}<ul class="kunci">${SS.map(([s,n])=>`<li>${dot(s)}${ST[s]}<b>${n}</b></li>`).join('')}</ul></div>`;
+ if(SV.length){const b=SV[0].survei.butir,asp=[...new Set(b.map(x=>x.aspek))],awal=i=>!i||b[i].aspek!==b[i-1].aspek;
+  const nil=(d,i)=>d.survei.butir[i]?.nilai,jml=(i,n)=>SV.filter(d=>nil(d,i)===n).length;
+  rk+=`<div class="kartu"><h3>Kesiapan per aspek</h3>${asp.map(a=>{const v=SV.flatMap(d=>d.survei.butir.filter(x=>x.aspek===a)),h=Object.fromEntries(NL.map(n=>[n,v.filter(x=>x.nilai===n).length]));
+   return `<div class="aspek"><span>${esc(a)}</span><b>${Math.round(h.beres/v.length*100)}% beres</b>${tumpuk(NL.map(n=>[WN[n],h[n],TK[n][2]]))}</div>`}).join('')}
+   <ul class="kunci baris">${['beres','proses','belum'].map(n=>`<li>${tkn(n)}${TK[n][2]}</li>`).join('')}</ul></div>`;
+  const KD=b.map((x,i)=>({n:x.nama,a:x.aspek,bl:jml(i,'belum'),pr:jml(i,'proses')})).filter(x=>x.bl||x.pr).sort((p,q)=>q.bl-p.bl||q.pr-p.pr).slice(0,6);
+  rk+=`<div class="kartu"><h3>Paling sering jadi kendala</h3>${KD.length?`<ol class="kendala">${KD.map(x=>`<li><span><b>${esc(x.n)}</b><small>${esc(x.a)}</small></span><span>${x.bl?`${tkn('belum')}${x.bl}`:''}${x.pr?`${tkn('proses')}${x.pr}`:''}</span></li>`).join('')}</ol><p class="mu" style="margin-bottom:0">Angka = jumlah lokasi.</p>`:'<p class="mu">Belum ada kendala tercatat.</p>'}</div>`;
+  const nb=d=>d.survei.butir.filter(x=>x.nilai==='beres').length,US=[...SV].sort((p,q)=>nb(q)/q.survei.butir.length-nb(p)/p.survei.butir.length);
+  $('#mx').innerHTML=`<thead><tr><th></th><th></th><th></th>${asp.map(a=>`<th colspan="${b.filter(x=>x.aspek===a).length}">${esc(a)}</th>`).join('')}</tr><tr><th>Lokasi</th><th>Status akhir</th><th class="skor">Beres</th>${b.map((x,i)=>`<th class="${awal(i)?'g':''}"><div class="v">${esc(x.nama)}</div></th>`).join('')}</tr></thead>
+   <tbody>${US.map(d=>{const t=d.survei.butir.length,n=nb(d);return `<tr><td><button data-buka="${d.i}" data-ke="lahan">${esc(d.pdk)}</button></td><td title="${ST[d.status]}">${dot(d.status)}<span class="st">${ST[d.status]}</span></td><td class="skor"><b>${n}</b>/${t}<span class="mini"><i style="width:${n/t*100}%"></i></span></td>${d.survei.butir.map((x,i)=>`<td class="${awal(i)?'g':''}">${tkn(x.nilai,x.nama+': '+x.jawab)}</td>`).join('')}</tr>`}).join('')}</tbody>
+   <tfoot><tr><td colspan="3">Lokasi yang beres</td>${b.map((x,i)=>`<td class="${awal(i)?'g':''}" title="${esc(x.nama)}: ${jml(i,'beres')} dari ${SV.length} lokasi beres">${jml(i,'beres')}</td>`).join('')}</tr></tfoot>`}
+ $('#rk').innerHTML=rk;
+ const gp={};[...BL].sort((p,q)=>p.prov.localeCompare(q.prov)||p.pdk.localeCompare(q.pdk)).forEach(d=>(gp[d.prov]??=[]).push(d));
+ $('#jbl').textContent=`${BL.length} lokasi belum disurvei`;
+ $('#bl').innerHTML=Object.entries(gp).map(([p,ds])=>`<div class="prov"><h4>${esc(p)}<span>${ds.length} lokasi</span></h4><div class="keping">${ds.map(d=>`<button data-buka="${d.i}" data-ke="lahan">${esc(d.pdk)}</button>`).join('')}</div></div>`).join('')}
+
+// ----- tab rekap jarak -----
+const H=['Lokasi','Provinsi','Kecamatan terjauh','Jarak (km)','Ujung wilayah (km)','Akses','Kesiapan lahan'];
+const urutD=[...D].sort((a,b)=>b.jauh.km-a.jauh.km),R=urutD.map(d=>[d.pdk,d.prov,d.jauh.nama,f1(d.jauh.km),d.jauh.ujung?f1(d.jauh.ujung):'–',d.jauh.laut?'Beda daratan':'Sedaratan',ST[d.status]]);
+{const top=urutD[0],rata=D.reduce((s,d)=>s+d.jauh.km,0)/D.length,LB=['< 10 km','10–24 km','25–49 km','50–74 km','≥ 75 km'],kel=v=>BK.filter(x=>v>=x).length,
+  HS=LB.map((l,i)=>D.filter(d=>kel(d.jauh.km)===i).length),mh=Math.max(...HS),NL=D.filter(d=>d.jauh.laut).length;
+ $('#rj').innerHTML=`<div class="kartu"><h3>Median jarak</h3><div class="angka">${f1(med)}<small>km</small></div><p class="mu" style="margin-bottom:0">ke kecamatan terjauh di kabupatennya. Rata-rata ${km(rata)} dari ${D.length} lokasi.</p></div>
+ <div class="kartu"><h3>Paling jauh</h3><div class="angka">${f1(top.jauh.km)}<small>km</small></div><p class="mu" style="margin-bottom:0"><button class="tautan" data-buka="${top.i}" data-ke="jarak">${esc(top.pdk)}</button> ke Kec. ${esc(top.jauh.nama)}${top.jauh.laut?', beda daratan':''}.</p></div>
+ <div class="kartu"><h3>Sebaran jarak</h3><div class="hist">${LB.map((l,i)=>`<span>${l}</span><span><i style="width:${HS[i]/mh*100}%;background:var(--q${i+1})"></i></span><b>${HS[i]}</b>`).join('')}</div></div>
+ <div class="kartu"><h3>Perlu menyeberang</h3><div class="angka">${NL}<small>lokasi</small></div><p class="mu" style="margin-bottom:0">kecamatan terjauhnya beda daratan dengan SNT, jadi kemungkinan perlu menyeberang.</p></div>`}
+$('#th').innerHTML=H.map((h,i)=>`<th${i==4?' class="n"':''}>${h}</th>`).join('');
+$('#tb').innerHTML=urutD.map((d,k)=>{const r=R[k],c=[`<button data-buka="${d.i}" data-ke="jarak">${esc(r[0])}</button>`,esc(r[1]),esc(r[2]),
+  `<div class="jb"><b>${r[3]}</b><span><i style="width:${Math.max(1,d.jauh.km/maks*100)}%;background:${wj(d.jauh.km)}"></i></span></div>`,esc(r[4]),
+  `<span class="chip${d.jauh.laut?' laut':''}">${r[5]}</span>`,`${dot(d.status)}${r[6]}`];
+ return `<tr>${c.map((x,i)=>`<td data-l="${H[i]}"${i==4?' class="n"':''}>${x}</td>`).join('')}</tr>`}).join('');
+$('#salin').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText([H,...R].map(r=>r.join('\t')).join('\n'));b.textContent='Tersalin, tinggal tempel'}catch{getSelection().selectAllChildren($('#h-jarak table'));b.textContent='Tabel terpilih, tekan Ctrl+C'}setTimeout(()=>b.textContent='Salin tabel ke spreadsheet',3000)};
+
+// ----- tab cek data -----
+const CK=D.filter(d=>d.cek.length);$('#jck').textContent=`${CK.length} lokasi punya data yang perlu dicek`;
+$('#ck').innerHTML=CK.map(d=>`<li><b><button data-buka="${d.i}" data-ke="jarak">${esc(d.pdk)}</button></b><div>${d.cek.map(c=>`<p>${esc(c)}</p>`).join('')}</div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lon}">Lihat titik di Google Maps</a></li>`).join('');
+
+addEventListener('hashchange',dariHash);dariHash();
+const ro=new ResizeObserver(()=>{if(S.tab==='peta')map.invalidateSize()});ro.observe($('#kanvas'));
+}
+</script></body></html>
