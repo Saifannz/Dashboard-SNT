@@ -550,6 +550,25 @@ def tulis_csv(path, judul, baris):
         w.writerows(baris)
 
 
+def kunci_dashboard(html, pengguna, sandi, logo, ulang=600_000):
+    """Enkripsi seluruh dashboard (AES-256-GCM, kunci dari PBKDF2-SHA256). Yang terbit hanya halaman login
+    + data acak; isinya baru terbaca di browser kalau nama pengguna dan sandinya benar."""
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except ImportError:
+        sys.exit("Pasang dulu:  pip install cryptography")
+    import gzip, hashlib, secrets
+    pengguna = pengguna.strip().lower()
+    garam = hashlib.sha256(("dashboard-snt|" + pengguna).encode()).digest()[:16]
+    k = hashlib.pbkdf2_hmac("sha256", (pengguna + "\n" + sandi).encode(), garam, ulang)
+    iv = secrets.token_bytes(12)
+    sandiacak = AESGCM(k).encrypt(iv, gzip.compress(html.encode("utf-8"), 9), None)
+    b64 = lambda b: base64.b64encode(b).decode()
+    data = json.dumps({"g": b64(garam), "iv": b64(iv), "n": ulang, "d": b64(sandiacak)})
+    halaman = (SINI / "template_kunci.html").read_text(encoding="utf-8")
+    return halaman.replace("/*LOGO*/", logo).replace("/*KUNCI*/null", data)
+
+
 def main():
     if not (FOLDER_PETA / "inti.js").exists():
         sys.exit(f"Folder peta tidak ketemu: {FOLDER_PETA}\nFolder 'data_peta' dari paket harus ada di sebelah script ini.")
@@ -568,12 +587,16 @@ def main():
 
     isi = json.dumps({"snt": data, "geo": geo, "dasar": peta_dasar(), "dibuat": tgl_teks(datetime.now()) + datetime.now().strftime(", %H.%M WIB")},
                      ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    logo = "data:image/png;base64," + base64.b64encode((SINI / "lib/logo_snt_kecil.png").read_bytes()).decode()
     html = (SINI / "template_dashboard.html").read_text(encoding="utf-8")
     for tanda, ganti in (("/*LEAFLET_CSS*/", (SINI / "lib/leaflet.css").read_text(encoding="utf-8")),
                          ("/*LEAFLET_JS*/", (SINI / "lib/leaflet.js").read_text(encoding="utf-8")),
-                         ("/*LOGO*/", "data:image/png;base64," + base64.b64encode((SINI / "lib/logo_snt_kecil.png").read_bytes()).decode()),
+                         ("/*LOGO*/", logo),
                          ("/*DATA*/null", isi)):
         html = html.replace(tanda, ganti)
+    if os.environ.get("SNT_SANDI"):
+        html = kunci_dashboard(html, os.environ.get("SNT_PENGGUNA", ""), os.environ["SNT_SANDI"], logo)
+        print("Dashboard dikunci dengan nama pengguna dan sandi.")
     HASIL_HTML.write_text(html, encoding="utf-8")
 
     pantau = [d for d in data if d["status"] != "bangunan"]

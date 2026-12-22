@@ -238,6 +238,7 @@ $('#legenda').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;S.s
 $('#kpi').onclick=e=>{const b=e.target.closest('[data-kst]');if(!b)return;S.status=S.status===b.dataset.kst?'':b.dataset.kst;S.mode='lahan';buka('peta');if(S.sel!=null)pilih(null);else{panel();gambarTitik();legenda();alamat('peta')}};
 const TAB=[['peta','Peta'],['kesiapan','Kesiapan lahan'],['jarak','Rekap jarak']];
 $('#tab').innerHTML=TAB.map(t=>`<button role="tab" data-t="${t[0]}" id="t-${t[0]}" aria-controls="h-${t[0]}">${t[1]}</button>`).join('');
+try{if(localStorage.getItem('snt-kunci')){const k=document.createElement('button');k.textContent='Keluar';k.style.marginLeft='auto';k.title='Lupakan sandi di perangkat ini';k.onclick=()=>{localStorage.removeItem('snt-kunci');location.reload()};$('#tab').append(k)}}catch{}
 function buka(t){S.tab=t;for(const [k] of TAB){$('#h-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)}if(t==='peta'){map.invalidateSize();pasSudut()}}
 $('#tab').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;buka(b.dataset.t);alamat(b.dataset.t==='peta'&&S.sel!=null?D[S.sel].id:b.dataset.t)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-buka]');if(b){buka('peta');pilih(+b.dataset.buka,b.dataset.ke);scrollTo(0,0)}});

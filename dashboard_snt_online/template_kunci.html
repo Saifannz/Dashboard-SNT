@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Dashboard monitoring SNT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#1b3361;color:#14213d;font:16px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
+main{width:min(400px,100%);background:#fff;border-radius:16px;padding:28px 28px 24px;box-shadow:0 12px 40px rgba(0,0,0,.3);border-top:5px solid #dfae34}
+.logo{display:block;width:76px;height:auto;margin-bottom:14px}
+.sup{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#b8861b}
+h1{margin:2px 0 4px;font-size:24px;font-weight:800;line-height:1.15;color:#1b3361}
+.ket{margin:0 0 18px;color:#536078;font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:12px}
+input[type=text],input[type=password]{display:block;width:100%;margin-top:4px;min-height:46px;padding:0 12px;border:1px solid #c9d2df;border-radius:8px;font:inherit;color:inherit}
+input:focus{outline:3px solid #dfae34;outline-offset:1px;border-color:#1b3361}
+.cek{display:flex;align-items:center;gap:8px;font-weight:400;color:#536078}.cek input{width:18px;height:18px;margin:0}
+button{width:100%;min-height:48px;margin-top:4px;border:0;border-radius:8px;background:#1b3361;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+button:hover{background:#25467f}button:disabled{opacity:.7;cursor:wait}
+#pesan{min-height:1.5em;margin:12px 0 0;font-size:14px;color:#b42318;font-weight:600}
+#pesan.proses{color:#536078;font-weight:400}
+</style></head><body>
+<main>
+<img class="logo" src="/*LOGO*/" alt="Logo Sekolah Nasional Terintegrasi">
+<p class="sup">Sekolah Nasional Terintegrasi</p>
+<h1>Dashboard monitoring SNT</h1>
+<p class="ket">Masuk untuk melihat dashboard.</p>
+<form id="masuk">
+<label>Nama pengguna<input type="text" id="pengguna" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+<label>Sandi<input type="password" id="sandi" autocomplete="current-password" required></label>
+<label class="cek"><input type="checkbox" id="ingat"> Ingat di perangkat ini</label>
+<button>Masuk</button>
+<p id="pesan" role="alert"></p>
+</form>
+</main>
+<script>
+{
+const K=/*KUNCI*/null, SIMPAN='snt-kunci', $=q=>document.getElementById(q);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const keB64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)};
+async function turunkan(u,p){
+ const bahan=await crypto.subtle.importKey('raw',new TextEncoder().encode(u.trim().toLowerCase()+'\n'+p),'PBKDF2',false,['deriveBits']);
+ return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(K.g),iterations:K.n},bahan,256))}
+async function bukaIsi(raw){
+ const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(K.iv)},k,b64(K.d));
+ return await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+function tampilkan(html){document.open();document.write(html);document.close()}
+let simpanan=null;try{simpanan=localStorage.getItem(SIMPAN)}catch{}
+if(simpanan)bukaIsi(b64(simpanan)).then(tampilkan,()=>{try{localStorage.removeItem(SIMPAN)}catch{}});
+$('masuk').onsubmit=async e=>{e.preventDefault();const t=e.target.querySelector('button'),m=$('pesan');
+ t.disabled=true;m.className='proses';m.textContent='Memeriksa…';
+ try{const raw=await turunkan($('pengguna').value,$('sandi').value),html=await bukaIsi(raw);
+  try{if($('ingat').checked)localStorage.setItem(SIMPAN,keB64(raw))}catch{}
+  tampilkan(html)}
+ catch{m.className='';m.textContent='Nama pengguna atau sandi salah.';t.disabled=false;$('sandi').select()}};
+}
+</script>
+</body></html>
