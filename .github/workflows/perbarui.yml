@@ -1,0 +1,49 @@
+name: Perbarui dashboard SNT
+
+on:
+  schedule:
+    - cron: "0 * * * *"     # tiap jam (jadwal GitHub kadang telat beberapa menit)
+  workflow_dispatch:         # tombol "Run workflow" untuk memperbarui sekarang juga
+  push:
+    branches: [main]         # tiap ada file yang diubah di repo
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  perbarui:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.terbit.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Buat dashboard dari jawaban GForm terbaru
+        env:
+          SNT_CSV_GFORM: ${{ secrets.SNT_CSV_GFORM }}
+          TZ: Asia/Jakarta
+        run: |
+          if [ -z "$SNT_CSV_GFORM" ]; then echo "Secret SNT_CSV_GFORM belum diisi. Lihat README_ONLINE.md langkah 3."; exit 1; fi
+          python buat_dashboard_snt.py
+          mkdir -p situs
+          cp dashboard_snt.html situs/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: situs
+
+      - id: terbit
+        uses: actions/deploy-pages@v4
