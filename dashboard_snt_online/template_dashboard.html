@@ -33,6 +33,9 @@ h1{font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.1}
 .meter{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.16);margin:5px 0 3px}.meter i{display:block;height:100%;border-radius:3px;background:var(--or)}
 .kpi [data-kst]{cursor:pointer;transition:background .15s,border-color .15s}.kpi [data-kst]:hover{background:rgba(255,255,255,.14)}
 .kpi .aktif{background:rgba(223,174,52,.2);border-color:var(--or);box-shadow:inset 0 -3px 0 var(--or)}
+@media(min-width:1180px){header{flex-wrap:nowrap}.merek{flex:none}.kpi{flex:1 1 auto;flex-wrap:nowrap;justify-content:flex-end}
+ .kpi>div{min-width:0;flex:0 1 auto;padding:8px 12px 9px}.kpi dd{font-size:22px;white-space:nowrap}.kpi dt{font-size:12px;line-height:1.3}h1{font-size:28px}}
+@media(min-width:1400px){.kpi dt{white-space:nowrap}}
 nav{background:var(--tua);display:flex;overflow-x:auto;border-top:1px solid rgba(255,255,255,.12)}nav button{flex:none;min-height:46px;padding:0 16px;background:none;border:0;border-bottom:4px solid transparent;color:#c3cfe4;font-weight:600}
 nav button:hover{color:#fff}nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--or)}
 </style>
@@ -129,8 +132,6 @@ h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px}.keping{display:flex;fle
 <h3 class="sub">Rincian per lokasi</h3>
 <p class="ket">Diurutkan dari yang paling jauh. Jarak dihitung garis lurus dari titik SNT ke titik tengah kecamatan, jadi lewat jalan pasti lebih jauh. “Ujung wilayah” adalah titik batas kecamatan yang paling jauh dari SNT. “Beda daratan” berarti kecamatan itu tidak tersambung darat menurut batas wilayah, jadi kemungkinan perlu menyeberang.</p>
 <div class="kartu mxk"><table class="stack tbj"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div></section>
-<section class="pad" id="h-cek" hidden><div class="judul"><h2 id="jck"></h2></div>
-<p class="ket">Ini temuan otomatis saat file diolah. Koordinat yang dikoreksi sudah dipakai di peta, tapi sebaiknya dibetulkan juga di file aslinya.</p><ul class="cekl" id="ck"></ul></section>
 <script>/*LEAFLET_JS*/</script>
 <script>const DB=/*DATA*/null;</script>
 <script>
@@ -148,10 +149,10 @@ const PT=D.filter(d=>d.status!=='bangunan'),SV=PT.filter(d=>d.survei),BL=PT.filt
 const BK=[10,25,50,75],wj=v=>`var(--q${1+BK.filter(x=>v>=x).length})`;
 const S={sel:null,kec:null,mode:'lahan',status:'',cari:'',isi:'jarak',tab:'peta'};
 const urut=D.map(d=>d.jauh.km).sort((a,b)=>a-b),m=urut.length/2,med=urut.length%2?urut[Math.floor(m)]:(urut[m-1]+urut[m])/2;
-const KP=[{l:'Lokasi dipantau',v:PT.length},{l:`Sudah disurvei · ${Math.round(SV.length/PT.length*100)}%`,v:`${SV.length}<small> dari ${PT.length}</small>`,m:SV.length/PT.length,s:'sudah'},
- ...['siap','catatan','belum_siap'].map((s,i)=>({l:ST[s],v:PT.filter(d=>d.status===s).length,s,i,d:1})).filter(x=>x.i<2||x.v),{l:'Median jarak ke kec. terjauh',v:km(med)}];
+const KP=[{l:'Lokasi dipantau',v:PT.length},{l:'Sudah disurvei',v:`${SV.length}<small> dari ${PT.length} · ${Math.round(SV.length/PT.length*100)}%</small>`,m:SV.length/PT.length,s:'sudah'},
+ ...['siap','catatan','belum_siap'].map((s,i)=>({l:ST[s],v:PT.filter(d=>d.status===s).length,s,i,d:1})).filter(x=>x.i<2||x.v),{l:'Median jarak terjauh',v:km(med)}];
 $('#kpi').innerHTML=KP.map(k=>`<div${k.s?` data-kst="${k.s}"`:''}><dt>${k.d?dot(k.s):''}${k.l}</dt><dd>${k.s?`<button aria-pressed="false" aria-label="Tampilkan di peta: ${k.l}" title="Klik untuk tampilkan di peta">${k.v}</button>`:k.v}${k.m!=null?`<span class="meter"><i style="width:${k.m*100}%"></i></span>`:''}</dd></div>`).join('');
-$('#sub').textContent=`Kesiapan lahan dan jarak layanan${DB.dibuat?' · Data per '+DB.dibuat:''}`;
+$('#sub').innerHTML=`Kesiapan lahan dan jarak layanan${DB.dibuat?'<br>Data per '+esc(DB.dibuat):''}`;
 
 // ----- peta -----
 const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -235,7 +236,7 @@ function pilih(i,isi){S.sel=i;if(isi)S.isi=isi;lKec.clearLayers();poli={};$('#se
 $('#semua').onclick=()=>pilih(null);
 $('#legenda').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;S.status=S.status===b.dataset.st?'':b.dataset.st;const sel=$('#status');if(sel)sel.value=S.status;daftar();gambarTitik();legenda()};
 $('#kpi').onclick=e=>{const b=e.target.closest('[data-kst]');if(!b)return;S.status=S.status===b.dataset.kst?'':b.dataset.kst;S.mode='lahan';buka('peta');if(S.sel!=null)pilih(null);else{panel();gambarTitik();legenda();alamat('peta')}};
-const TAB=[['peta','Peta'],['kesiapan','Kesiapan lahan'],['jarak','Rekap jarak'],['cek','Cek data']];
+const TAB=[['peta','Peta'],['kesiapan','Kesiapan lahan'],['jarak','Rekap jarak']];
 $('#tab').innerHTML=TAB.map(t=>`<button role="tab" data-t="${t[0]}" id="t-${t[0]}" aria-controls="h-${t[0]}">${t[1]}</button>`).join('');
 function buka(t){S.tab=t;for(const [k] of TAB){$('#h-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)}if(t==='peta'){map.invalidateSize();pasSudut()}}
 $('#tab').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;buka(b.dataset.t);alamat(b.dataset.t==='peta'&&S.sel!=null?D[S.sel].id:b.dataset.t)};
@@ -281,9 +282,6 @@ $('#tb').innerHTML=urutD.map((d,k)=>{const r=R[k],c=[`<button data-buka="${d.i}"
  return `<tr>${c.map((x,i)=>`<td data-l="${H[i]}"${i==4?' class="n"':''}>${x}</td>`).join('')}</tr>`}).join('');
 $('#salin').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText([H,...R].map(r=>r.join('\t')).join('\n'));b.textContent='Tersalin, tinggal tempel'}catch{getSelection().selectAllChildren($('#h-jarak table'));b.textContent='Tabel terpilih, tekan Ctrl+C'}setTimeout(()=>b.textContent='Salin tabel ke spreadsheet',3000)};
 
-// ----- tab cek data -----
-const CK=D.filter(d=>d.cek.length);$('#jck').textContent=`${CK.length} lokasi punya data yang perlu dicek`;
-$('#ck').innerHTML=CK.map(d=>`<li><b><button data-buka="${d.i}" data-ke="jarak">${esc(d.pdk)}</button></b><div>${d.cek.map(c=>`<p>${esc(c)}</p>`).join('')}</div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lon}">Lihat titik di Google Maps</a></li>`).join('');
 
 addEventListener('hashchange',dariHash);dariHash();
 const ro=new ResizeObserver(()=>{if(S.tab==='peta')map.invalidateSize()});ro.observe($('#kanvas'));
