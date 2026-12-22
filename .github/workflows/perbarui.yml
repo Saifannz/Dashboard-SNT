@@ -45,6 +45,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: situs
+          name: dashboard-${{ github.run_attempt }}
 
       - id: terbit
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: dashboard-${{ github.run_attempt }}
