@@ -29,15 +29,22 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Pasang alat enkripsi
+        run: pip install --quiet cryptography
+
       - name: Buat dashboard dari jawaban GForm terbaru
         env:
           SNT_CSV_GFORM: ${{ secrets.SNT_CSV_GFORM }}
+          SNT_PENGGUNA: ${{ secrets.SNT_PENGGUNA }}
+          SNT_SANDI: ${{ secrets.SNT_SANDI }}
           TZ: Asia/Jakarta
         run: |
-          if [ -z "$SNT_CSV_GFORM" ]; then echo "Secret SNT_CSV_GFORM belum diisi. Lihat README_ONLINE.md langkah 3."; exit 1; fi
+          if [ -z "$SNT_CSV_GFORM" ]; then echo "Secret SNT_CSV_GFORM belum diisi."; exit 1; fi
+          if [ -z "$SNT_PENGGUNA" ] || [ -z "$SNT_SANDI" ]; then echo "Secret SNT_PENGGUNA dan SNT_SANDI belum diisi. Dashboard tidak diterbitkan tanpa sandi."; exit 1; fi
           mkdir -p situs
           if [ -d dashboard_snt_online ]; then cd dashboard_snt_online; fi
-          python buat_dashboard_snt.py
+          python buat_dashboard_snt.py > /dev/null
+          grep -q 'id="masuk"' dashboard_snt.html || { echo "Dashboard tidak terkunci, dibatalkan."; exit 1; }
           cp dashboard_snt.html "$GITHUB_WORKSPACE/situs/index.html"
 
       - uses: actions/configure-pages@v5
