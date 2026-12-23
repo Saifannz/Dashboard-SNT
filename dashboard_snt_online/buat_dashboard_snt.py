@@ -26,6 +26,7 @@ FOLDER_PETA = SINI / "data_peta"
 # Kalau dijalankan otomatis di GitHub, link CSV GForm diambil dari secret SNT_CSV_GFORM (lihat README_ONLINE.md).
 FILE_LOKASI = os.environ.get("SNT_CSV_LOKASI") or "Koordinat Lokasi SNT"
 FILE_MONITORING = os.environ.get("SNT_CSV_GFORM") or "Rekap Monitoring Lahan SNT"
+FILE_SITEPLAN = "Siteplan SNT"   # opsional: daftar link site plan per lokasi (Kabupaten/Kota, Nama file, Link site plan, Halaman)
 HASIL_HTML = SINI / "dashboard_snt.html"
 HASIL_JARAK = SINI / "rekap_jarak_snt.csv"
 HASIL_CEK = SINI / "cek_data_snt.csv"
@@ -550,6 +551,80 @@ def tulis_csv(path, judul, baris):
         w.writerows(baris)
 
 
+def unduh_drive(url, coba=3):
+    """Unduh dari Google Drive; diulang kalau Google sedang membatasi permintaan (429)."""
+    import time
+    for i in range(coba):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=180) as r:
+                return r.read()
+        except Exception:
+            if i == coba - 1:
+                raise
+            time.sleep(4 * (i + 1))
+
+
+def webp(png_atau_jpg, sisi, mutu):
+    """Kecilkan gambar (sisi terpanjang = `sisi` px) dan simpan sebagai WebP (jauh lebih ringan dari JPEG/PNG)."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(png_atau_jpg))
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        latar = Image.new("RGB", im.size, "white")
+        latar.paste(im, mask=im.getchannel("A"))
+        im = latar
+    im = im.convert("RGB")
+    im.thumbnail((sisi, sisi), Image.LANCZOS)
+    keluar = io.BytesIO()
+    im.save(keluar, "WEBP", quality=mutu, method=6)
+    return keluar.getvalue()
+
+
+def gambar_siteplan(fid, halaman):
+    """-> (kecil, besar) sebagai data URI WebP, atau None kalau gagal. Disimpan di folder cache_siteplan
+    supaya tidak diunduh ulang tiap kali dashboard dibuat. Halaman 1 cukup diambil dari pratinjau Google Drive;
+    halaman lain harus dari PDF-nya (butuh pymupdf). `besar` hanya dibuat untuk halaman selain 1."""
+    cache = SINI / "cache_siteplan"
+    cache.mkdir(exist_ok=True)
+    f_kecil, f_besar = cache / f"{fid}_h{halaman}_kecil.webp", cache / f"{fid}_h{halaman}_besar.webp"
+    uri = lambda f: "data:image/webp;base64," + base64.b64encode(f.read_bytes()).decode() if f.exists() else None
+    try:
+        if halaman == 1 and not f_kecil.exists():
+            f_kecil.write_bytes(webp(unduh_drive(f"https://drive.google.com/thumbnail?id={fid}&sz=w1400"), 800, 50))
+        elif halaman > 1 and not f_besar.exists():
+            import pymupdf
+            isi = unduh_drive(f"https://drive.google.com/uc?export=download&id={fid}")
+            if not isi.startswith(b"%PDF"):
+                raise ValueError("yang terunduh bukan PDF")
+            hal = pymupdf.open(stream=isi, filetype="pdf")[halaman - 1]
+            png = hal.get_pixmap(matrix=pymupdf.Matrix(*[2000 / max(hal.rect.width, hal.rect.height)] * 2)).tobytes("png")
+            f_besar.write_bytes(webp(png, 1800, 60))
+            f_kecil.write_bytes(webp(png, 800, 50))
+    except ImportError as e:
+        print(f"  ! Gambar site plan butuh:  pip install pillow pymupdf  ({e})")
+    except Exception as e:
+        print(f"  ! Gambar site plan {fid} halaman {halaman} gagal diunduh ({e}); di dashboard diambil langsung dari Drive")
+    return uri(f_kecil), uri(f_besar)
+
+
+def baca_siteplan():
+    """Baca 'Siteplan SNT.csv' (opsional) -> {kunci(kab/kota): {"id", "nama", "kecil", "besar"}}"""
+    polos = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    cocok = [f for f in SINI.iterdir() if f.suffix.lower() == ".csv" and polos(FILE_SITEPLAN) in polos(f.stem)]
+    if not cocok:
+        return {}
+    hasil = {}
+    for r in baca_tabel(str(cocok[0]), "Link site plan"):
+        m = re.search(r"/d/([\w-]+)|[?&]id=([\w-]+)", str(kolom(r, "Link site plan")))
+        if not m:
+            continue
+        fid, halaman = m[1] or m[2], int(float(r.get("Halaman") or 1))
+        kecil, besar = gambar_siteplan(fid, halaman)
+        hasil[kunci(kolom(r, "Kabupaten/Kota"))] = {"id": fid, "nama": rapi(kolom(r, "Nama file")), "hal": halaman,
+                                                    "kecil": kecil, "besar": besar}
+    return hasil
+
+
 def kunci_dashboard(html, pengguna, sandi, logo, ulang=600_000):
     """Enkripsi seluruh dashboard (AES-256-GCM, kunci dari PBKDF2-SHA256). Yang terbit hanya halaman login
     + data acak; isinya baru terbaca di browser kalau nama pengguna dan sandinya benar."""
@@ -577,6 +652,12 @@ def main():
     data, geo = olah(baca_tabel(cari_file(FILE_LOKASI), "Lintang"), baca_tabel(cari_file(FILE_MONITORING), "Status Akhir Kesiapan"), inti)
     if not data:
         sys.exit("Tidak ada lokasi yang bisa diolah.")
+
+    siteplan = baca_siteplan()
+    for d in data:
+        d["siteplan"] = siteplan.get(kunci(d["kab"]))
+    if siteplan:
+        print(f"  Site plan: {sum(bool(d['siteplan']) for d in data)} dari {len(data)} lokasi punya gambar")
 
     koma = lambda x: "" if x is None else str(x).replace(".", ",")
     tulis_csv(HASIL_JARAK, ["SNT", "Kab/Kota", "Provinsi", "Urutan terjauh", "Kecamatan", "Jarak garis lurus (km)",

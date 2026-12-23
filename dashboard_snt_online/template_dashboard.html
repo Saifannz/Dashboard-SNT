@@ -63,7 +63,7 @@ aside{border-left:1px solid var(--ln);display:flex;flex-direction:column;min-hei
 <style>
 .kepala{padding:14px 16px 12px;border-bottom:1px solid var(--ln);display:grid;gap:8px}.kepala h2{font-size:19px;font-weight:800;line-height:1.2}.kepala>span{font-size:15px;color:var(--mu)}
 .alat{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alat input{grid-column:1/-1}.alat input,.alat select{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:0 10px;width:100%;font-size:16px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--biru);border-radius:8px;overflow:hidden}.seg button{min-height:44px;border:0;background:var(--bg);font-weight:600}.seg button[aria-pressed=true]{background:var(--tua);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--biru);border-radius:8px;overflow:hidden}.seg button{min-height:44px;border:0;background:var(--bg);font-weight:600;font-size:14px;padding:0 4px;line-height:1.2}.seg button[aria-pressed=true]{background:var(--tua);color:#fff}
 #gulir{overflow-y:auto;flex:1}
 .brs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:9px 16px 10px;font-size:15px;line-height:1.35}
 .brs:hover{background:var(--sf)}.brs[aria-pressed=true]{background:var(--sf);box-shadow:inset 0 0 0 2px var(--ac)}
@@ -82,6 +82,18 @@ aside{border-left:1px solid var(--ln);display:flex;flex-direction:column;min-hei
 details{border-top:1px solid var(--ln)}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:20px;font-weight:800}details[open] summary::before{content:"–"}details p{white-space:pre-line;font-size:14px;padding-bottom:12px;overflow-wrap:anywhere}
 .lnk{display:flex;flex-wrap:wrap;gap:0 16px}.lnk a{color:inherit;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center;text-underline-offset:3px}
 .kosong{padding:20px 16px;color:var(--mu)}
+.sp{display:block;position:relative;width:100%;min-height:200px;padding:0;border:1px solid var(--ln);border-radius:10px;background:#fff;overflow:hidden;cursor:zoom-in}
+.sp img{display:block;width:100%;height:auto}.sp-ket{position:absolute;inset:0;display:grid;place-items:center;padding:12px;color:#536078;font-size:14px;text-align:center}.sp.ok .sp-ket{display:none}
+.spnama{font-size:13px;color:var(--mu);overflow-wrap:anywhere}
+#lihat{position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;background:rgba(6,12,24,.95);color:#fff}
+.lihat-atas{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--tua);border-bottom:3px solid var(--or)}
+.lihat-atas b{font-size:16px}.lihat-atas div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lihat-atas button,.lihat-atas a{min-height:40px;min-width:40px;padding:0 12px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font-weight:600;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.lihat-atas button:hover,.lihat-atas a:hover{background:rgba(255,255,255,.18)}
+.lihat-isi{flex:1;position:relative;display:grid;overflow:auto}#lihat-kanvas{position:relative;margin:auto}
+#lihat-img{position:absolute;left:50%;top:50%;max-width:none;background:#fff;cursor:zoom-in}#lihat-img.dekat{cursor:zoom-out}
+#lihat-muat{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#c3cfe4;text-align:center;padding:20px}
+
 </style>
 <aside><div class="kepala" id="kepala"></div><div id="gulir" aria-live="polite"></div></aside>
 </main>
@@ -132,6 +144,8 @@ h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px}.keping{display:flex;fle
 <h3 class="sub">Rincian per lokasi</h3>
 <p class="ket">Diurutkan dari yang paling jauh. Jarak dihitung garis lurus dari titik SNT ke titik tengah kecamatan, jadi lewat jalan pasti lebih jauh. “Ujung wilayah” adalah titik batas kecamatan yang paling jauh dari SNT. “Beda daratan” berarti kecamatan itu tidak tersambung darat menurut batas wilayah, jadi kemungkinan perlu menyeberang.</p>
 <div class="kartu mxk"><table class="stack tbj"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div></section>
+<div id="lihat" hidden role="dialog" aria-modal="true" aria-labelledby="lihat-j"><div class="lihat-atas"><b id="lihat-j"></b><div><button data-z="0.625" aria-label="Perkecil" title="Perkecil">−</button><button data-z="1.6" aria-label="Perbesar" title="Perbesar">+</button><button data-putar="-90" aria-label="Putar ke kiri" title="Putar ke kiri">⟲</button><button data-putar="90" aria-label="Putar ke kanan" title="Putar ke kanan">⟳</button><a id="lihat-pdf" target="_blank" rel="noopener">Buka PDF</a><button data-tutup aria-label="Tutup" title="Tutup (Esc)">✕</button></div></div>
+<div class="lihat-isi" id="lihat-isi"><div id="lihat-kanvas"><img id="lihat-img" alt=""></div><p id="lihat-muat">Memuat gambar…</p></div></div>
 <script>/*LEAFLET_JS*/</script>
 <script>const DB=/*DATA*/null;</script>
 <script>
@@ -211,16 +225,43 @@ function isiLahan(d){const s=d.survei;if(!s)return `<div class="det"><div class=
  <div>${s.teks.map((t,i)=>`<details${i?'':' open'}><summary>${esc(t.judul)}</summary><p>${esc(t.isi)}</p></details>`).join('')}</div>
  ${s.link.length?`<div><b>Berkas di Drive</b><div class="lnk">${s.link.map(l=>`<a target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.nama)}</a>`).join('')}</div></div>`:''}
  ${d.riwayat.length?`<div><b>Survei sebelumnya</b>${d.riwayat.map(r=>`<p>${esc(r.tgl)}: ${esc(r.akhir)}</p>`).join('')}</div>`:''}</div>`}
+// ----- site plan -----
+const drv=(sp,w)=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(sp.id)}&sz=w${w}`,pdf=sp=>`https://drive.google.com/file/d/${encodeURIComponent(sp.id)}/view`;
+function isiSite(d){const sp=d.siteplan;
+ if(!sp)return `<div class="det"><div class="stat">Site plan</div><p>Belum ada gambar site plan untuk lokasi ini.</p></div>`;
+ return `<div class="det"><div class="rute"><button data-sp>Perbesar</button><a target="_blank" rel="noopener" href="${esc(pdf(sp))}">Buka PDF di Google Drive</a></div>
+ <button class="sp" data-sp aria-label="Perbesar site plan ${esc(d.pdk)}"><img src="${esc(sp.kecil||sp.besar||drv(sp,1200))}" alt="Site plan ${esc(d.pdk)}"><span class="sp-ket">Memuat gambar…</span></button>
+ <p class="spnama">${esc(sp.nama)}${sp.hal>1?` · halaman ${sp.hal}`:''}</p></div>`}
+document.addEventListener('load',e=>{const s=e.target.closest?.('.sp');if(s)s.classList.add('ok')},true);
+document.addEventListener('error',e=>{const s=e.target.closest?.('.sp');if(s)s.querySelector('.sp-ket').textContent='Gambar tidak bisa dimuat. Coba buka lewat Google Drive.'},true);
+const LV={z:1,r:0,sp:null,balik:null},putaran={};
+function tata(){const im=$('#lihat-img'),box=$('#lihat-isi'),nw=im.naturalWidth,nh=im.naturalHeight;if(!nw)return;
+ const pt=LV.r%180!==0,rw=pt?nh:nw,rh=pt?nw:nh,s=Math.min((box.clientWidth-24)/rw,(box.clientHeight-24)/rh)*LV.z,w=nw*s,h=nh*s;
+ Object.assign($('#lihat-kanvas').style,{width:(pt?h:w)+'px',height:(pt?w:h)+'px'});
+ Object.assign(im.style,{width:w+'px',height:h+'px',transform:`translate(-50%,-50%) rotate(${LV.r}deg)`});im.classList.toggle('dekat',LV.z>1)}
+function aturZoom(z){const box=$('#lihat-isi'),cx=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth,cy=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;
+ LV.z=Math.min(6,Math.max(1,z));tata();box.scrollLeft=cx*box.scrollWidth-box.clientWidth/2;box.scrollTop=cy*box.scrollHeight-box.clientHeight/2}
+function bukaSite(d){const sp=d&&d.siteplan;if(!sp)return;Object.assign(LV,{sp,z:1,r:putaran[sp.id]||0,balik:document.activeElement});
+ $('#lihat-j').textContent='Site plan '+d.pdk;$('#lihat-pdf').href=pdf(sp);
+ const im=$('#lihat-img'),m=$('#lihat-muat');m.hidden=false;m.textContent='Memuat gambar…';im.style.visibility='hidden';
+ im.onload=()=>{m.hidden=true;im.style.visibility='';tata()};im.onerror=()=>{if(sp.kecil&&im.src!==sp.kecil){m.textContent='Memuat versi kecil…';im.src=sp.kecil}else m.textContent='Gambar tidak bisa dimuat. Coba "Buka PDF".'};
+ $('#lihat').hidden=false;document.body.style.overflow='hidden';im.src=sp.besar||drv(sp,3000);if(im.complete&&im.naturalWidth)im.onload();$('#lihat [data-tutup]').focus()}
+function tutupSite(){$('#lihat').hidden=true;document.body.style.overflow='';LV.balik?.focus?.()}
+$('#lihat').onclick=e=>{const b=e.target.closest('button');
+ if(!b){if(e.target.id==='lihat-img')aturZoom(LV.z>1?1:2.5);return}
+ if('tutup' in b.dataset)tutupSite();else if('putar' in b.dataset){LV.r=(LV.r+ +b.dataset.putar+360)%360;putaran[LV.sp.id]=LV.r;tata()}else if(b.dataset.z)aturZoom(LV.z*+b.dataset.z)};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lihat').hidden)tutupSite()});
+addEventListener('resize',()=>{if(!$('#lihat').hidden)tata()});
 function panel(){
  if(S.sel==null){$('#kepala').innerHTML=`<h2>Pilih lokasi SNT</h2><div class="alat"><input id="cari" type="search" placeholder="Cari kabupaten atau kecamatan" aria-label="Cari lokasi" autocomplete="off">
   <select id="mode" aria-label="Warna peta"><option value="lahan">Kesiapan lahan</option><option value="jarak">Jarak terjauh</option></select>
   <select id="status" aria-label="Saring status"><option value="">Semua status</option><option value="sudah">Sudah disurvei</option>${Object.keys(ST).filter(s=>D.some(d=>d.status===s)).map(s=>`<option value="${s}">${ST[s]}</option>`).join('')}</select></div>`;
   $('#cari').value=S.cari;$('#mode').value=S.mode;$('#status').value=S.status;
   $('#cari').oninput=e=>{S.cari=e.target.value;daftar();gambarTitik()};$('#mode').onchange=e=>{S.mode=e.target.value;daftar();gambarTitik();legenda()};$('#status').onchange=e=>{S.status=e.target.value;daftar();gambarTitik();legenda()};daftar();return}
- const d=D[S.sel];$('#kepala').innerHTML=`<h2>${esc(d.nama)}</h2><span>Kec. ${esc(d.kec)}, ${esc(d.kab.replace(/^Kabupaten /,'Kab. '))}, ${esc(d.prov)}</span><div class="seg"><button data-isi="jarak" aria-pressed="${S.isi==='jarak'}">Jarak</button><button data-isi="lahan" aria-pressed="${S.isi==='lahan'}">Kesiapan lahan</button></div>`;
- $('#gulir').innerHTML=S.isi==='jarak'?isiJarak(d):isiLahan(d)}
+ const d=D[S.sel];$('#kepala').innerHTML=`<h2>${esc(d.nama)}</h2><span>Kec. ${esc(d.kec)}, ${esc(d.kab.replace(/^Kabupaten /,'Kab. '))}, ${esc(d.prov)}</span><div class="seg"><button data-isi="jarak" aria-pressed="${S.isi==='jarak'}">Jarak</button><button data-isi="lahan" aria-pressed="${S.isi==='lahan'}">Kesiapan lahan</button><button data-isi="site" aria-pressed="${S.isi==='site'}">Site plan</button></div>`;
+ $('#gulir').innerHTML=S.isi==='jarak'?isiJarak(d):S.isi==='site'?isiSite(d):isiLahan(d)}
 $('#kepala').onclick=e=>{const b=e.target.closest('[data-isi]');if(b){S.isi=b.dataset.isi;panel();$('#gulir').scrollTop=0}};
-$('#gulir').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i!=null)pilih(+b.dataset.i);else if(b.dataset.k){const y=$('#gulir').scrollTop;S.kec=b.dataset.k;gayaKec();gambarGaris();panel();$('#gulir').scrollTop=y}else if('jalan' in b.dataset)hitungJalan(b)};
+$('#gulir').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i!=null)pilih(+b.dataset.i);else if(b.dataset.k){const y=$('#gulir').scrollTop;S.kec=b.dataset.k;gayaKec();gambarGaris();panel();$('#gulir').scrollTop=y}else if('jalan' in b.dataset)hitungJalan(b);else if('sp' in b.dataset)bukaSite(D[S.sel])};
 // peta jalan, satelit, dan jarak jalan hanya ditawarkan kalau internetnya bisa dijangkau
 {const uji=new Image();uji.onload=()=>{daring=true;$('#dasar').hidden=false;if(S.sel!=null&&S.isi==='jarak')panel()};uji.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/4/8/12'}
 
