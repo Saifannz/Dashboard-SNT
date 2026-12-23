@@ -29,29 +29,29 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Pasang alat enkripsi
-        run: pip install --quiet cryptography
+      - name: Pasang alat enkripsi dan pembaca PDF
+        run: pip install --quiet cryptography pymupdf pillow
+
+      - name: Ambil gambar site plan yang sudah pernah diunduh
+        uses: actions/cache@v4
+        with:
+          path: |
+            cache_siteplan
+            dashboard_snt_online/cache_siteplan
+          key: siteplan-${{ hashFiles('.github/workflows/perbarui.yml') }}-${{ github.run_id }}
+          restore-keys: siteplan-
 
       - name: Buat dashboard dari jawaban GForm terbaru
         env:
           SNT_CSV_GFORM: ${{ secrets.SNT_CSV_GFORM }}
           SNT_PENGGUNA: ${{ secrets.SNT_PENGGUNA }}
           SNT_SANDI: ${{ secrets.SNT_SANDI }}
+          SNT_SITEPLAN: ${{ secrets.SNT_SITEPLAN }}
           TZ: Asia/Jakarta
         run: |
           if [ -z "$SNT_CSV_GFORM" ]; then echo "Secret SNT_CSV_GFORM belum diisi."; exit 1; fi
           if [ -z "$SNT_PENGGUNA" ] || [ -z "$SNT_SANDI" ]; then echo "Secret SNT_PENGGUNA dan SNT_SANDI belum diisi. Dashboard tidak diterbitkan tanpa sandi."; exit 1; fi
           mkdir -p situs
           if [ -d dashboard_snt_online ]; then cd dashboard_snt_online; fi
+          if [ -n "$SNT_SITEPLAN" ]; then printf '%s\n' "$SNT_SITEPLAN" > "Siteplan SNT.csv"; else echo "Secret SNT_SITEPLAN kosong: dashboard dibuat tanpa site plan."; fi
           python buat_dashboard_snt.py > /dev/null
-          grep -q 'id="masuk"' dashboard_snt.html || { echo "Dashboard tidak terkunci, dibatalkan."; exit 1; }
-          cp dashboard_snt.html "$GITHUB_WORKSPACE/situs/index.html"
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: situs
-
-      - id: terbit
-        uses: actions/deploy-pages@v4
