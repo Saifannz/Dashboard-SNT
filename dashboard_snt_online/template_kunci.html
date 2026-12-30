@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<title>Dashboard monitoring SNT</title>
+<title>Dashboard Monitoring SNT</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
@@ -24,12 +24,12 @@ button:hover{background:#25467f}button:disabled{opacity:.7;cursor:wait}
 <main>
 <img class="logo" src="/*LOGO*/" alt="Logo Sekolah Nasional Terintegrasi">
 <p class="sup">Sekolah Nasional Terintegrasi</p>
-<h1>Dashboard monitoring SNT</h1>
-<p class="ket">Masuk untuk melihat dashboard.</p>
+<h1>Dashboard Monitoring SNT</h1>
+<p class="ket">Silakan masuk untuk membuka dashboard.</p>
 <form id="masuk">
 <label>Nama pengguna<input type="text" id="pengguna" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
-<label>Sandi<input type="password" id="sandi" autocomplete="current-password" required></label>
-<label class="cek"><input type="checkbox" id="ingat"> Ingat di perangkat ini</label>
+<label>Kata sandi<input type="password" id="sandi" autocomplete="current-password" required></label>
+<label class="cek"><input type="checkbox" id="ingat"> Ingat saya di perangkat ini</label>
 <button>Masuk</button>
 <p id="pesan" role="alert"></p>
 </form>
@@ -54,7 +54,7 @@ $('masuk').onsubmit=async e=>{e.preventDefault();const t=e.target.querySelector(
  try{const raw=await turunkan($('pengguna').value,$('sandi').value),html=await bukaIsi(raw);
   try{if($('ingat').checked)localStorage.setItem(SIMPAN,keB64(raw))}catch{}
   tampilkan(html)}
- catch{m.className='';m.textContent='Nama pengguna atau sandi salah.';t.disabled=false;$('sandi').select()}};
+ catch{m.className='';m.textContent='Nama pengguna atau kata sandi salah.';t.disabled=false;$('sandi').select()}};
 }
 </script>
 </body></html>

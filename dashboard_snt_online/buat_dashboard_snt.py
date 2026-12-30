@@ -8,12 +8,13 @@ Yang dibaca:
   1. data_peta (sudah ada di paket)      -> batas & nama kecamatan (BIG 2026)
   2. Koordinat Lokasi SNT (.xlsx)         -> daftar lokasi SNT dan titik koordinatnya
   3. Rekap Monitoring Lahan SNT (.xlsx)   -> jawaban GForm tim teknis
+  4. Data Dashboard 2027 (.csv, opsional) -> tab "Data Dashboard 2027" dari tracker calon lokasi 2027
 Hasilnya:
   dashboard_snt.html      -> klik dua kali untuk membuka
   rekap_jarak_snt.csv     -> jarak tiap SNT ke semua kecamatan di kabupatennya
   cek_data_snt.csv        -> koordinat dan jawaban yang perlu dicek
 
-Nomor HP, NIP, dan nama PIC di jawaban GForm sengaja TIDAK dimasukkan ke dashboard.
+Nomor HP, NIP, nama PIC, dan nama surveyor di jawaban GForm sengaja TIDAK dimasukkan ke dashboard.
 """
 import base64, csv, difflib, io, json, math, os, re, statistics, sys, urllib.request
 from datetime import datetime
@@ -27,6 +28,8 @@ FOLDER_PETA = SINI / "data_peta"
 FILE_LOKASI = os.environ.get("SNT_CSV_LOKASI") or "Koordinat Lokasi SNT"
 FILE_MONITORING = os.environ.get("SNT_CSV_GFORM") or "Rekap Monitoring Lahan SNT"
 FILE_SITEPLAN = "Siteplan SNT"   # opsional: daftar link site plan per lokasi (Kabupaten/Kota, Nama file, Link site plan, Halaman)
+# Opsional: tab "Calon lokasi 2027". Di GitHub diambil dari secret SNT_CSV_2027 (link CSV tab "Data Dashboard 2027").
+FILE_2027 = os.environ.get("SNT_CSV_2027") or "Data Dashboard 2027"
 HASIL_HTML = SINI / "dashboard_snt.html"
 HASIL_JARAK = SINI / "rekap_jarak_snt.csv"
 HASIL_CEK = SINI / "cek_data_snt.csv"
@@ -35,22 +38,28 @@ SUDAH_ADA_BANGUNAN = ["Bogor", "Ibu Kota Nusantara"]   # tampil di peta, tidak i
 TIDAK_DITAMPILKAN = ["Dumai"]                          # tidak jadi dibangun
 NAMA_LAIN = {"Otorita Ibu Kota Nusantara": "Kabupaten Penajam Paser Utara"}   # wilayah batas yang dipakai
 
-# Butir instrumen yang dinilai. Kiri: potongan judul kolom di GForm, kanan: nama singkat di dashboard.
+# Butir instrumen yang dinilai. Kiri: potongan judul kolom di GForm, kanan: nama yang tampil di dashboard.
 INSTRUMEN = {
-    "Legalitas": {"Dokumen Pelepasan Hak": "Pelepasan hak", "Sertifikasi Lahan": "Sertifikat lahan", "Status Sengketa": "Bebas sengketa"},
-    "Perizinan": {"KKPR": "KKPR / ITR", "Persetujuan Lingkungan": "UKL-UPL / SPPL", "Pertek Lingkungan": "Pertek lingkungan",
-                  "Andalalin": "Andalalin", "PBG": "PBG"},
-    "Fisik dan utilitas": {"Tutupan Lahan": "Tutupan lahan", "Topografi": "Kontur tanah", "Kerawanan Bencana": "Aman bencana",
-                           "Aksesibilitas": "Jalan masuk", "Jaringan Listrik": "Listrik", "Air Bersih": "Air bersih",
-                           "Telekomunikasi": "Internet"},
-    "Dokumentasi": {"Kelengkapan Foto Lahan": "Foto 4 arah", "Kelengkapan Foto Akses": "Foto akses jalan",
-                    "Kelengkapan Foto Patok": "Foto patok", "Kelengkapan Video Drone": "Video drone",
-                    "Kelengkapan Scan": "Scan dokumen"},
+    "Legalitas": {"Status Awal Kepemilikan": "Status awal kepemilikan tanah", "Mekanisme Peralihan": "Mekanisme peralihan hak",
+                  "Dokumen Pelepasan Hak": "Dokumen pelepasan hak (SPH/BAST)", "Sertifikasi Lahan": "Sertifikasi lahan (BPN)",
+                  "Status Sengketa": "Status sengketa (Clean & Clear)"},
+    "Perizinan": {"KKPR": "KKPR/ITR", "Persetujuan Lingkungan": "Persetujuan lingkungan (UKL-UPL/SPPL)",
+                  "Pertek Lingkungan": "Pertimbangan teknis lingkungan", "Andalalin": "Andalalin", "PBG": "PBG"},
+    "Fisik dan utilitas": {"Tutupan Lahan": "Tutupan lahan", "Topografi": "Topografi dan kontur", "Kerawanan Bencana": "Kerawanan bencana",
+                           "Aksesibilitas": "Aksesibilitas jalan masuk", "Jaringan Listrik": "Jaringan listrik",
+                           "Air Bersih": "Sumber air bersih", "Telekomunikasi": "Jaringan telekomunikasi"},
+    "Dokumentasi": {"Kelengkapan Foto Lahan": "Foto lahan empat penjuru", "Kelengkapan Foto Akses": "Foto akses jalan",
+                    "Kelengkapan Foto Patok": "Foto patok batas", "Kelengkapan Video Drone": "Video drone",
+                    "Kelengkapan Scan": "Pindaian dokumen"},
 }
-LINK = {"File Foto Lahan": "Foto 4 arah", "File Foto Akses": "Foto akses jalan", "File Foto Patok": "Foto patok",
-        "File Video Drone": "Video drone", "File Scan": "Scan dokumen"}
+# Butir yang menggambarkan asal-usul lahan, bukan pekerjaan yang masih harus diselesaikan
+# (tidak ikut diperiksa saat status akhirnya "Siap dibangun")
+ASAL_USUL = ("Status Awal Kepemilikan", "Mekanisme Peralihan")
+LINK = {"File Foto Lahan": "Foto lahan empat penjuru", "File Foto Akses": "Foto akses jalan", "File Foto Patok": "Foto patok batas",
+        "File Video Drone": "Video drone", "File Scan": "Pindaian dokumen"}
 # Aturan warna jawaban, dicek dari atas ke bawah (kata yang cocok duluan yang dipakai)
-ATURAN = [("beres", r"^bebas|^aman"),
+ATURAN = [("beres", r"^bebas|^aman|^aset pemda|^hibah"),
+          ("proses", r"^tanah instansi|^tanah masyarakat|^jual beli|^pembebasan"),
           ("belum", r"belum|sulit|sempit|>\s*500|tidak|rawan|ditolak|sengketa"),
           ("proses", r"proses|sidang|sebagian|perlu|makadam|<\s*500|lemah|rekomendasi|mediasi"),
           ("beres", r"terbit|siap|aspal|tersedia|layak|kuat|lengkap|sudah")]
@@ -205,7 +214,7 @@ def tanggal(v):
     return None
 
 
-BULAN = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
+BULAN = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
 km_teks = lambda x: "kurang dari 0,1 km" if x < 0.1 else f"{x:.1f} km".replace(".", ",")
 tgl_teks = lambda d: f"{d.day} {BULAN[d.month - 1]} {d.year}" if d else ""
 
@@ -249,12 +258,67 @@ def kemungkinan(teks, jenis, derajat_kab):
     return [h for h in hasil if (-11.5 <= h[0] <= 6.5 if lat else 94.5 <= h[0] <= 141.5)]
 
 
-def betulkan(a, b, kec_di, kec_tulis, derajat_kab):
+def kemungkinan_lebar(teks, jenis, derajat_kab):
+    """kemungkinan() ditambah derajat-menit-detik dengan detik berdesimal (1093126.8 = 109°31'26.8"),
+    termasuk derajat 0 yang angka nolnya hilang (5315.2 = 0°53'15.2"). Dipakai untuk data calon lokasi 2027."""
+    hasil = kemungkinan(teks, jenis, derajat_kab)
+    s = re.sub(r"\.0$", "", str(teks).strip()).replace(",", ".")
+    m = re.fullmatch(r"(-?)(\d+)\.(\d+)", s)
+    lat = jenis == "lat"
+    if m:
+        bulat = m[2]
+        for n in ((0, 1, 2) if lat else (2, 3)):
+            sisa = bulat[n:]
+            if len(sisa) == 4 and int(sisa[:2]) < 60 and int(sisa[2:]) < 60:
+                nilai = (int(bulat[:n]) if n else 0) + int(sisa[:2]) / 60 + float(sisa[2:] + "." + m[3]) / 3600
+                hasil.append((-nilai if m[1] else nilai, "derajat-menit-detik tanpa tanda pemisah", 2))
+                if lat and not m[1]:
+                    hasil.append((-nilai, "derajat-menit-detik tanpa tanda pemisah, tanda minus hilang", 3))
+    return [h for h in hasil if (-11.5 <= h[0] <= 6.5 if lat else 94.5 <= h[0] <= 141.5)]
+
+
+def utm_ke_derajat(timur, utara, zona, selatan):
+    """Koordinat UTM (WGS84) -> (lintang, bujur)."""
+    a, f, k0 = 6378137.0, 1 / 298.257223563, 0.9996
+    e2 = f * (2 - f)
+    ep2 = e2 / (1 - e2)
+    e1 = (1 - math.sqrt(1 - e2)) / (1 + math.sqrt(1 - e2))
+    mu = (utara - (10_000_000 if selatan else 0)) / k0 / (a * (1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256))
+    p = (mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * math.sin(4 * mu)
+         + 151 * e1 ** 3 / 96 * math.sin(6 * mu) + 1097 * e1 ** 4 / 512 * math.sin(8 * mu))
+    n1 = a / math.sqrt(1 - e2 * math.sin(p) ** 2)
+    t1, c1 = math.tan(p) ** 2, ep2 * math.cos(p) ** 2
+    r1 = a * (1 - e2) / (1 - e2 * math.sin(p) ** 2) ** 1.5
+    d = (timur - 500_000) / (n1 * k0)
+    lat = p - n1 * math.tan(p) / r1 * (d ** 2 / 2 - (5 + 3 * t1 + 10 * c1 - 4 * c1 ** 2 - 9 * ep2) * d ** 4 / 24
+                                       + (61 + 90 * t1 + 298 * c1 + 45 * t1 ** 2 - 252 * ep2 - 3 * c1 ** 2) * d ** 6 / 720)
+    lon = (d - (1 + 2 * t1 + c1) * d ** 3 / 6 + (5 - 2 * c1 + 28 * t1 - 3 * c1 ** 2 + 8 * ep2 + 24 * t1 ** 2) * d ** 5 / 120) / math.cos(p)
+    return math.degrees(lat), (zona - 1) * 6 - 177 + math.degrees(lon)
+
+
+def baca_utm(a, b, kec_di, bujur_kab):
+    """Coba baca dua angka sebagai UTM (timur, utara) di zona kabupatennya; dipakai kalau titiknya jatuh di kabupaten itu."""
+    try:
+        x, y = float(str(a).replace(",", ".")), float(str(b).replace(",", "."))
+    except ValueError:
+        return None
+    zona = int((bujur_kab + 180) // 6) + 1
+    for timur, utara in ((x, y), (y, x)):
+        if 100_000 < timur < 900_000 and 0 < utara < 10_000_000:
+            for z in (zona, zona - 1, zona + 1):
+                lat, lon = utm_ke_derajat(timur, utara, z, utara > 5_000_000)
+                kec = kec_di(lat, lon)
+                if kec:
+                    return lat, lon, kec
+    return None
+
+
+def betulkan(a, b, kec_di, kec_tulis, derajat_kab, baca=kemungkinan):
     """Pilih cara baca yang titiknya jatuh di kecamatan tertulis; kalau tidak ada, di kabupatennya."""
     calon = []
     for x, y, tukar in ((a, b, 0), (b, a, 1)):
-        for lat, c1, b1 in kemungkinan(x, "lat", derajat_kab):
-            for lon, c2, b2 in kemungkinan(y, "lon", derajat_kab):
+        for lat, c1, b1 in baca(x, "lat", derajat_kab):
+            for lon, c2, b2 in baca(y, "lon", derajat_kab):
                 kec = kec_di(lat, lon)
                 if kec:
                     beda = b1 >= 2 and b2 >= 2 and c1.split(", ")[0] != c2     # lat & lon dibaca dengan cara berbeda
@@ -313,35 +377,50 @@ def olah_jawaban(r):
     kode = "siap" if a.startswith("siap dibangun") else "catatan" if a.startswith("siap") else "belum_siap"
     butir = []
     for aspek, daftar in INSTRUMEN.items():
-        for judul, singkat in daftar.items():
+        for judul, nama in daftar.items():
             jawab = rapi(kolom(r, judul))
-            butir.append({"aspek": aspek, "nama": singkat, "jawab": jawab or "Belum dijawab",
-                          "nilai": nilai_jawaban(jawab) if jawab else "lain"})
+            butir.append({"aspek": aspek, "nama": nama, "jawab": jawab or "Belum diisi",
+                          "nilai": nilai_jawaban(jawab) if jawab else "lain", "asal": judul in ASAL_USUL})
     link = [{"nama": n, "url": rapi(kolom(r, j))} for j, n in LINK.items()]
-    petugas = re.sub(r"petugas\s*\d\s*:|\d+\s*\.|\+?\d[\d -]{7,}", "|", rapi(kolom(r, "Nama Surveyor")), flags=re.I)
     return {"kode": kode, "akhir": akhir, "tgl": tgl_teks(tanggal(kolom(r, "Tanggal Survei"))),
             "waktu": tanggal(kolom(r, "Cap waktu")) or tanggal(kolom(r, "Tanggal Survei")) or datetime.min,
             "id": rapi(kolom(r, "Kode Lokasi SNT")), "alamat": rapi(kolom(r, "Kecamatan & Desa")),
             "koordinat": rapi(kolom(r, "Titik Koordinat")),
             "luas": luas_ha(kolom(r, "Luas Lahan")), "luasAsli": rapi(kolom(r, "Luas Lahan")),
-            "petugas": ", ".join(p.strip(" ,\n") for p in petugas.split("|") if p.strip(" ,\n")),
-            "awal": rapi(kolom(r, "Status Awal Kepemilikan")), "peralihan": rapi(kolom(r, "Mekanisme Peralihan")),
             "butir": butir, "link": [x for x in link if x["url"].startswith("https://")],
             "teks": [{"judul": j, "isi": i} for j, i in (
                 ("Rekomendasi tindak lanjut", rapi(kolom(r, "Rekomendasi Tindak Lanjut"))),
-                ("Kendala legalitas", rapi(kolom(r, "Aspek Legalitas"))),
-                ("Kendala perizinan", rapi(kolom(r, "Aspek Perizinan"))),
-                ("Catatan fisik lahan", rapi(kolom(r, "Catatan Fisik Lahan")))) if i]}
+                ("Keterangan aspek legalitas", rapi(kolom(r, "Aspek Legalitas"))),
+                ("Keterangan aspek perizinan", rapi(kolom(r, "Aspek Perizinan"))),
+                ("Catatan kondisi fisik lahan", rapi(kolom(r, "Catatan Fisik Lahan")))) if i]}
+
+
+def belum_selesai(s):
+    """Butir legalitas/perizinan yang belum selesai padahal status akhirnya Siap dibangun."""
+    if s["kode"] != "siap":
+        return []
+    return [f"{b['nama']} ({b['jawab']})" for b in s["butir"]
+            if b["aspek"] in ("Legalitas", "Perizinan") and not b["asal"] and b["nilai"] != "beres"]
+
+
+def catatan_umum(s):
+    """Catatan yang tampil di dashboard (bahasa formal)."""
+    hasil = []
+    sisa = belum_selesai(s)
+    if sisa:
+        hasil.append("Status akhir tercatat Siap dibangun, tetapi masih terdapat butir yang belum selesai: " + ", ".join(sisa) + ".")
+    gabung = " ".join(t["isi"] for t in s["teks"]).lower()
+    if "minor" in s["akhir"].lower() and re.search(r"\bmayor\b", gabung):
+        hasil.append("Status akhir menyebutkan tindak lanjut minor, sedangkan rekomendasi tindak lanjut menyebutkan adanya isu mayor.")
+    return hasil
 
 
 def cek_jawaban(d, s, nama_kec):
     """Cari jawaban yang saling bertentangan."""
     temuan = []
-    if s["kode"] == "siap":
-        sisa = [f"{b['nama']} ({b['jawab']})" for b in s["butir"]
-                if b["aspek"] in ("Legalitas", "Perizinan") and b["nilai"] != "beres"]
-        if sisa:
-            temuan.append("Status akhir SIAP DIBANGUN, padahal belum beres: " + ", ".join(sisa))
+    sisa = belum_selesai(s)
+    if sisa:
+        temuan.append("Status akhir SIAP DIBANGUN, padahal belum beres: " + ", ".join(sisa))
     gabung = " ".join(t["isi"] for t in s["teks"]).lower()
     if "minor" in s["akhir"].lower() and re.search(r"\bmayor\b", gabung):
         temuan.append("Status akhir menyebut tindak lanjut minor, tapi rekomendasinya menyebut ada isu mayor")
@@ -514,16 +593,161 @@ def olah(lokasi, jawaban, inti):
              "operasional": rapi(r.get("Status")).lower() == "operasional",
              "status": "bangunan" if any(x.lower() in tulis.lower() for x in SUDAH_ADA_BANGUNAN) else survei["kode"] if survei else "belum",
              "survei": None, "riwayat": [{"tgl": s["tgl"], "akhir": s["akhir"]} for s in riwayat[:-1]], "jarak": jarak}
+        d["catatan"] = []
         if survei:
             cek += cek_jawaban(d, survei, nama_kec)
-            d["survei"] = {k: v for k, v in survei.items() if k not in ("waktu", "koordinat")}
-        d["cek"] = cek
+            d["catatan"] = catatan_umum(survei)
+            d["survei"] = {k: v for k, v in survei.items() if k not in ("waktu", "koordinat", "id")}
+            d["survei"]["butir"] = [{k: v for k, v in b.items() if k != "asal"} for b in survei["butir"]]
+        d["cek"] = cek   # untuk layar dan cek_data_snt.csv saja, tidak ikut ke dashboard
         for c in cek:
             print(f"  ! {d['nama']}: {c}")
         hasil.append(d)
         geo[kode] = {k[0]: [[[[round(x, 4), round(y, 4)] for x, y in ring] for ring in c]
                             for c, _ in poli[k[0]]] for k in anak if k[0] in poli}
     return hasil, geo
+
+
+# ---------- LANGKAH 6b: calon lokasi pembangunan 2027 (opsional) ----------
+KOLOM_DASAR_2027 = {"No", "Provinsi", "Kabupaten/Kota", "Kecamatan", "Kategori Usulan", "Status Pengusulan", "Klaster",
+                    "Status Lahan", "Jenis Sertifikat", "Luas Lahan Usulan (ha)", "Luas Lahan Sertifikat (ha)",
+                    "Rentang Luas", "Catatan Kendala Lahan", "Hasil Verval Lahan", "Lintang", "Bujur", "Kesimpulan"}
+NILAI_DOKUMEN = [("beres", r"^sesuai"), ("proses", r"tindak lanjut|proses"), ("belum", r"tidak|belum")]
+TEKS_DOKUMEN = {"tidak ada (/belum ada)": "Tidak ada/belum ada", "tidak/belum ada pernyataan": "Belum ada pernyataan",
+                "tindak lanjut": "Perlu tindak lanjut", "tidak sesuai": "Tidak sesuai"}
+kosong = lambda v: rapi(v).upper() in ("", "#N/A", "N/A", "NA")
+
+
+def kalimat(t):
+    """'Sudah Ada Sertifikat' -> 'Sudah ada sertifikat' (singkatan seperti K/L tetap)."""
+    return " ".join(k if i == 0 or not re.fullmatch(r"[A-Z][a-z]+", k) else k.lower() for i, k in enumerate(t.split()))
+
+
+def cari_file_opsional(nama):
+    if nama.startswith("http") or Path(nama).is_file():
+        return nama
+    polos = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    cocok = [f for f in SINI.iterdir() if f.suffix.lower() in (".xlsx", ".csv") and not f.name.startswith("~$")
+             and polos(nama) in polos(f.stem)]
+    return str(max(cocok, key=lambda f: f.stat().st_mtime)) if cocok else None
+
+
+def kabupaten_2027(prov_t, kab_t, kec_t, w):
+    """Cocokkan ke data BIG -> (baris provinsi, baris kab/kota) atau (prov, None).
+    Menoleransi 'Kab.' untuk kota, singkatan OKU/OKI, dan nama provinsi yang tertulis di kolom Kabupaten/Kota."""
+    p = re.sub(r"^\s*prov(insi)?\s*[.,]?\s*", "", prov_t, flags=re.I)
+    p = re.sub(r"^kep\.?\s+", "Kepulauan ", p, flags=re.I)
+    daftar_prov = {kunci(x[1]): x for x in w["prov"]}
+    pr = daftar_prov.get(kunci(p))
+    if not pr:
+        m = difflib.get_close_matches(kunci(p), list(daftar_prov), 1, 0.8)
+        pr = daftar_prov[m[0]] if m else None
+    calon = [k for k in w["kab"] if not pr or k[0].startswith(pr[0] + ".")]
+    nama = re.sub(r"\bOKU\b", "Ogan Komering Ulu", re.sub(r"\bOKI\b", "Ogan Komering Ilir", kab_t))
+    tanpa = lambda t: re.sub(r"^(kabupaten|kota)", "", kunci(t))
+    for k in calon:
+        if kunci(k[1]) == kunci(nama):
+            return pr, k
+    sama = [k for k in calon if tanpa(k[1]) == tanpa(nama)]
+    if len(sama) == 1:
+        return pr, sama[0]
+    if kec_t and pr:   # yang tertulis nama provinsi: cari kabupaten yang punya kecamatan itu
+        punya = {k[0][:5] for k in w["kec"] if k[0].startswith(pr[0] + ".") and kunci(k[1]) == kunci(kec_t)}
+        if len(punya) == 1:
+            kode = punya.pop()
+            return pr, next(k for k in calon if k[0] == kode)
+    m = difflib.get_close_matches(tanpa(nama), [tanpa(k[1]) for k in calon], 1, 0.85)
+    return pr, next((k for k in calon if tanpa(k[1]) == m[0]), None) if m else None
+
+
+def baca_2027(inti):
+    """Tab 'Data Dashboard 2027' (lihat README) -> data untuk tab Calon lokasi 2027, atau None kalau tidak ada."""
+    sumber = cari_file_opsional(FILE_2027)
+    if not sumber:
+        print(f"  Tab calon lokasi 2027 dilewati: file '{FILE_2027}' (.csv/.xlsx) tidak ada di folder ini.")
+        return None
+    try:
+        baris = baca_tabel(sumber, "Kabupaten/Kota")
+    except Exception as e:   # link salah/tidak bisa dibuka: hentikan supaya dashboard lama yang lengkap tetap tayang
+        sys.exit(f"Data calon lokasi 2027 tidak bisa dibaca ({e}). Cek link CSV di secret SNT_CSV_2027.")
+    w, cache, hasil, tak_kenal = inti["wil"], {}, [], []
+    for r in baris:
+        ambil = lambda h: "" if kosong(r.get(h)) else rapi(r.get(h))
+        kab_t, prov_t = ambil("Kabupaten/Kota"), ambil("Provinsi")
+        if not kab_t:
+            continue
+        kec_t = re.sub(r"^\s*kec(amatan)?\.?\s*", "", ambil("Kecamatan"), flags=re.I)
+        if re.match(r"belum ada respon", kec_t, re.I):
+            kec_t = ""
+        pr, kab = kabupaten_2027(prov_t, kab_t, kec_t, w)
+        d = {"no": ambil("No"), "prov": pr[1] if pr else re.sub(r"^\s*prov(insi)?\s*[.,]?\s*", "", prov_t, flags=re.I),
+             "kab": kab_t, "kec": kec_t, "kat": ambil("Kategori Usulan"), "lahan": ambil("Status Lahan"),
+             "jenis": ambil("Jenis Sertifikat").replace("Sertfikat", "Sertifikat"),
+             "luasT": ambil("Luas Lahan Usulan (ha)"), "luasS": ambil("Luas Lahan Sertifikat (ha)"),
+             "rentang": ambil("Rentang Luas"), "catatan": ambil("Catatan Kendala Lahan"), "verval": ambil("Hasil Verval Lahan"),
+             "kesimpulan": ambil("Kesimpulan"), "lat": None, "lon": None, "mutu": ""}
+        d["luas"], d["luasSert"] = luas_ha(d["luasT"]), luas_ha(d["luasS"])
+        st = ambil("Status Pengusulan").lower()
+        d["srt"] = "ada" if re.search(r"sudah ada sertif|sudah ada sertip", st) else "belum" if re.search(r"belum ada sertif|belum ada sertip", st) else ""
+        d["web"] = "sudah" if "sudah melalui website" in st else "belum" if "belum melalui website" in st else ""
+        kl = ambil("Klaster")
+        m = re.match(r"(?:cluster|klaster)\s*(\d)\s*:?\s*(.*)", kl, re.I)
+        d["kl"], d["klKet"] = (m[1], kalimat(m[2])) if m else ("K", "") if "konsolidasi" in kl.lower() else ("", "")
+        d["dok"] = []
+        for h, v in r.items():
+            if h in KOLOM_DASAR_2027 or kosong(v):
+                continue
+            t = rapi(v)
+            d["dok"].append([h, next((n for n, pola in NILAI_DOKUMEN if re.search(pola, t.lower())), "lain"), TEKS_DOKUMEN.get(t.lower(), t)])
+        d["vsrt"] = next((x[1] for x in d["dok"] if x[0] == "Sertifikat Tanah"), "")
+        if d["kesimpulan"]:
+            d["kesimpulan"] = TEKS_DOKUMEN.get(d["kesimpulan"].lower(), d["kesimpulan"])
+
+        if kab:
+            d["kab"] = kab[1].replace("Kabupaten ", "Kab. ")
+            kode, kp = kab[0], kab[0][:2]
+            if kp not in cache:
+                topo = baca_js(FOLDER_PETA / "kec" / f"kec_{kp}.js")
+                cache[kp] = poligon_wilayah(topo, uraikan_arcs(topo))
+            poli = cache[kp]
+            anak = [k for k in w["kec"] if k[0].startswith(kode + ".")]
+            kec_tulis = mirip(kec_t, [k[1] for k in anak]) if kec_t else None
+            if kec_tulis:
+                d["kec"] = kec_tulis
+
+            def kec_di(lat, lon):
+                for k in anak:
+                    if any(di_dalam(lon, lat, c) for c, _ in poli.get(k[0], [])):
+                        return k
+                return None
+            a, b = ambil("Lintang"), ambil("Bujur")
+            titik = betulkan(a, b, kec_di, kec_tulis, int(kab[3][1]), kemungkinan_lebar) if a and b else None
+            utm = None if titik or not (a and b) else baca_utm(a, b, kec_di, kab[3][1])
+            pusat = next((k for k in anak if k[1] == kec_tulis), None)
+            if titik:
+                d["lat"], d["lon"], d["mutu"] = titik[0], titik[1], "dikoreksi" if titik[3] else "tepat"
+                d["kecPeta"] = titik[2][1]
+            elif utm:
+                d["lat"], d["lon"], d["mutu"], d["kecPeta"] = utm[0], utm[1], "dikoreksi", utm[2][1]
+            elif pusat:
+                (d["lat"], d["lon"]), d["mutu"] = pusat[3], "kecamatan"
+            else:
+                (d["lat"], d["lon"]), d["mutu"] = kab[3], "kabupaten"
+            d["lat"], d["lon"] = round(d["lat"], 6), round(d["lon"], 6)
+        else:
+            tak_kenal.append(f"{kab_t} ({prov_t})")
+        hasil.append(d)
+    urut_kl = {"1": 0, "2": 1, "3": 2, "4": 3, "K": 4, "": 5}
+    klaster = {}
+    for d in sorted(hasil, key=lambda d: urut_kl.get(d["kl"], 9)):
+        klaster.setdefault(d["kl"], ["Klaster " + d["kl"] if d["kl"].isdigit() else "Konsolidasi" if d["kl"] == "K" else "Belum diklasterkan",
+                                     d["klKet"]])
+    mutu = [d["mutu"] for d in hasil]
+    print(f"  Calon lokasi 2027: {len(hasil)} lokasi. Titik: {mutu.count('tepat')} sesuai data, {mutu.count('dikoreksi')} dikoreksi, "
+          f"{mutu.count('kecamatan')} di pusat kecamatan, {mutu.count('kabupaten')} di pusat kabupaten/kota")
+    for t in tak_kenal:
+        print(f"  ! Calon lokasi 2027 '{t}' tidak dikenali, tidak tampil di peta")
+    return {"lokasi": hasil, "klaster": [[k, *v] for k, v in klaster.items()]}
 
 
 def peta_dasar():
@@ -608,20 +832,21 @@ def gambar_siteplan(fid, halaman):
 
 
 def baca_siteplan():
-    """Baca 'Siteplan SNT.csv' (opsional) -> {kunci(kab/kota): {"id", "nama", "kecil", "besar"}}"""
+    """Baca 'Siteplan SNT.csv' (opsional) -> {kunci(kab/kota): {"kab", "id", "nama", "hal", "kecil", "besar"}}"""
     polos = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
     cocok = [f for f in SINI.iterdir() if f.suffix.lower() == ".csv" and polos(FILE_SITEPLAN) in polos(f.stem)]
     if not cocok:
         return {}
     hasil = {}
-    for r in baca_tabel(str(cocok[0]), "Link site plan"):
+    for r in baca_tabel(str(max(cocok, key=lambda f: f.stat().st_mtime)), "Link site plan"):
         m = re.search(r"/d/([\w-]+)|[?&]id=([\w-]+)", str(kolom(r, "Link site plan")))
         if not m:
             continue
         fid, halaman = m[1] or m[2], int(float(r.get("Halaman") or 1))
         kecil, besar = gambar_siteplan(fid, halaman)
-        hasil[kunci(kolom(r, "Kabupaten/Kota"))] = {"id": fid, "nama": rapi(kolom(r, "Nama file")), "hal": halaman,
-                                                    "kecil": kecil, "besar": besar}
+        kab = rapi(kolom(r, "Kabupaten/Kota"))
+        hasil[kunci(kab)] = {"kab": kab, "id": fid, "nama": rapi(kolom(r, "Nama file")), "hal": halaman,
+                             "kecil": kecil, "besar": besar}
     return hasil
 
 
@@ -658,6 +883,11 @@ def main():
         d["siteplan"] = siteplan.get(kunci(d["kab"]))
     if siteplan:
         print(f"  Site plan: {sum(bool(d['siteplan']) for d in data)} dari {len(data)} lokasi punya gambar")
+        dipakai = {kunci(d["kab"]) for d in data}
+        for k, s in siteplan.items():
+            if k not in dipakai:
+                print(f"  ! Site plan '{s['kab']}' tidak cocok dengan lokasi mana pun. Cek tulisan Kabupaten/Kota-nya.")
+    calon_2027 = baca_2027(inti)
 
     koma = lambda x: "" if x is None else str(x).replace(".", ",")
     tulis_csv(HASIL_JARAK, ["SNT", "Kab/Kota", "Provinsi", "Urutan terjauh", "Kecamatan", "Jarak garis lurus (km)",
@@ -666,7 +896,9 @@ def main():
                for d in data for n, j in enumerate(d["jarak"], 1)])
     tulis_csv(HASIL_CEK, ["SNT", "Yang perlu dicek"], [[d["nama"], c] for d in data for c in d["cek"]])
 
-    isi = json.dumps({"snt": data, "geo": geo, "dasar": peta_dasar(), "dibuat": tgl_teks(datetime.now()) + datetime.now().strftime(", %H.%M WIB")},
+    publik = [{k: v for k, v in d.items() if k != "cek"} for d in data]
+    isi = json.dumps({"snt": publik, "geo": geo, "dasar": peta_dasar(), "c27": calon_2027,
+                      "dibuat": tgl_teks(datetime.now()) + datetime.now().strftime(", %H.%M WIB")},
                      ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     logo = "data:image/png;base64," + base64.b64encode((SINI / "lib/logo_snt_kecil.png").read_bytes()).decode()
     html = (SINI / "template_dashboard.html").read_text(encoding="utf-8")

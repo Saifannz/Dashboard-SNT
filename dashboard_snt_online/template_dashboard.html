@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<title>Dashboard monitoring SNT</title>
-<meta name="claude:search" content="Dashboard peta monitoring pembangunan SNT: status survei dan kesiapan lahan tiap lokasi, serta jarak dari SNT ke kecamatan terjauh di kabupatennya. Klik titik untuk melihat peta kecamatan berwarna menurut jarak, garis ke kecamatan terjauh, dan jawaban instrumen survei. Ada tab matriks kesiapan lahan, rekap jarak, dan daftar data yang perlu dicek.">
+<title>Dashboard Monitoring SNT</title>
+<meta name="claude:search" content="Dashboard peta monitoring pembangunan SNT: status survei dan kesiapan lahan tiap lokasi, serta jarak dari SNT ke kecamatan terjauh di kabupatennya. Klik titik untuk melihat peta kecamatan berwarna menurut jarak, garis ke kecamatan terjauh, hasil instrumen survei, dan site plan. Ada tab matriks kesiapan lahan, rekapitulasi jarak, dan calon lokasi pembangunan tahun 2027 (klaster, status sertifikat, dan hasil verifikasi dokumen).">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
 <style>/*LEAFLET_CSS*/</style>
@@ -9,7 +9,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1524);--ink:light-dark(#14213d,#edf2f9);--mu:light-dark(#536078,#a4b1c6);--ln:light-dark(#d9e0ea,#2a384f);--sf:light-dark(#f1f5fa,#15213a);
 --tua:light-dark(#1b3361,#132548);--biru:light-dark(#2f5c9e,#86a9dc);--or:#dfae34;--laut:light-dark(#eef2f8,#081020);--darat:light-dark(#cdd5df,#26334a);--tepi:light-dark(#fff,#0c1524);--ac:light-dark(#c2410c,#ff8a4c);
 --q1:light-dark(#e4ebf6,#1a2b4f);--q2:light-dark(#b4c5e2,#264780);--q3:light-dark(#6f8fc6,#3d6cb5);--q4:light-dark(#33599b,#82a6db);--q5:light-dark(#1b3361,#dbe5f5);
---siap:light-dark(#12834a,#3fc07d);--catatan:#dfae34;--belum_siap:light-dark(#c2410c,#ff7a45);--belum:light-dark(#fff,#0c1524);--bangunan:light-dark(#8491a5,#7d8aa0)}
+--siap:light-dark(#11804f,#2ca566);--catatan:#dfae34;--belum_siap:light-dark(#c2410c,#ee6a33);--belum:light-dark(#fff,#0c1524);--bangunan:light-dark(#8491a5,#7d8aa0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -39,7 +39,7 @@ h1{font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.1}
 nav{background:var(--tua);display:flex;overflow-x:auto;border-top:1px solid rgba(255,255,255,.12)}nav button{flex:none;min-height:46px;padding:0 16px;background:none;border:0;border-bottom:4px solid transparent;color:#c3cfe4;font-weight:600}
 nav button:hover{color:#fff}nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--or)}
 </style>
-<header class="pad"><div class="merek"><span class="logo"><img src="/*LOGO*/" alt="Logo Sekolah Nasional Terintegrasi"></span><div><p class="sup">Sekolah Nasional Terintegrasi</p><h1>Dashboard monitoring SNT</h1><p class="sub" id="sub"></p></div></div><dl class="kpi" id="kpi"></dl></header>
+<header class="pad"><div class="merek"><span class="logo"><img src="/*LOGO*/" alt="Logo Sekolah Nasional Terintegrasi"></span><div><p class="sup">Sekolah Nasional Terintegrasi</p><h1>Dashboard Monitoring SNT</h1><p class="sub" id="sub"></p></div></div><dl class="kpi" id="kpi"></dl></header>
 <nav class="pad" role="tablist" id="tab"></nav>
 <style>
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);height:clamp(520px,calc(100vh - 150px),900px);border-bottom:1px solid var(--ln)}
@@ -58,7 +58,7 @@ aside{border-left:1px solid var(--ln);display:flex;flex-direction:column;min-hei
 </style>
 <main id="h-peta">
 <div class="petawrap"><div id="kanvas" role="region" aria-label="Peta lokasi SNT"></div>
-<div class="atas"><button id="semua" hidden>Semua SNT</button><select id="dasar" aria-label="Peta dasar" hidden><option value="">Peta polos</option><option value="World_Street_Map">Peta jalan</option><option value="World_Imagery">Citra satelit</option></select></div>
+<div class="atas"><button id="semua" hidden>Tampilkan semua lokasi</button><select id="dasar" aria-label="Peta dasar" hidden><option value="">Peta wilayah</option><option value="World_Street_Map">Peta jalan</option><option value="World_Imagery">Citra satelit</option></select></div>
 <div class="legenda" id="legenda"></div></div>
 <style>
 .kepala{padding:14px 16px 12px;border-bottom:1px solid var(--ln);display:grid;gap:8px}.kepala h2{font-size:19px;font-weight:800;line-height:1.2}.kepala>span{font-size:15px;color:var(--mu)}
@@ -76,7 +76,7 @@ aside{border-left:1px solid var(--ln);display:flex;flex-direction:column;min-hei
 .stat{font-weight:800;font-size:17px;display:flex;align-items:center}
 .prog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0}.prog dt{color:var(--mu)}.prog dd{margin:0;font-weight:600}
 .asp h3{font-size:15px;font-weight:800;display:flex;justify-content:space-between;gap:10px}.asp h3 span{font-weight:600;color:var(--mu);font-size:14px}
-.asp div{display:grid;grid-template-columns:20px 118px minmax(0,1fr);gap:0 8px;font-size:14px;padding:5px 0;border-top:1px solid var(--ln);line-height:1.4}.asp div span:nth-child(2){color:var(--mu)}
+.asp div{display:grid;grid-template-columns:20px minmax(118px,44%) minmax(0,1fr);gap:0 8px;font-size:14px;padding:5px 0;border-top:1px solid var(--ln);line-height:1.4}.asp div span:nth-child(2){color:var(--mu)}
 .tkn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font-size:12px;font-weight:800;line-height:1}
 .beres{background:var(--siap);color:light-dark(#fff,#06170e)}.proses{background:var(--or);color:#241800}.belumx{background:var(--belum_siap);color:light-dark(#fff,#1d0800)}.lain{background:var(--ln);color:var(--ink)}
 details{border-top:1px solid var(--ln)}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:20px;font-weight:800}details[open] summary::before{content:"–"}details p{white-space:pre-line;font-size:14px;padding-bottom:12px;overflow-wrap:anywhere}
@@ -104,8 +104,8 @@ section{padding-block:26px 44px}section h2{font-size:25px;font-weight:800;line-h
 table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:14px;color:var(--mu);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 12px 8px 0;vertical-align:bottom}td{padding:9px 12px 9px 0;border-bottom:1px solid var(--ln);vertical-align:top}td.n{font-weight:600}
 td button{background:none;border:0;padding:0;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:28px}
 #mx{width:auto;min-width:100%}#mx th,#mx td{padding:7px 4px}#mx td:not(:first-child):not(:nth-child(2)){text-align:center}#mx thead tr:first-child th{border-bottom:0;color:var(--ink);font-weight:800;padding-left:6px;white-space:nowrap}
-#mx .v{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:13px;margin:auto;line-height:1.2}#mx .g,#mx thead tr:first-child th:nth-child(n+4){border-left:2px solid var(--ln)}#mx td:nth-child(2){white-space:nowrap;padding-right:14px}#mx td:first-child{padding-right:14px;white-space:nowrap}
-h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px}.keping{display:flex;flex-wrap:wrap;gap:8px}.keping button{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:0 12px;font-size:15px;font-weight:600}.keping button:hover{background:var(--sf)}
+#mx .v{writing-mode:vertical-rl;transform:rotate(180deg);max-height:10.5em;font-size:13px;margin:auto;line-height:1.2}#mx .g,#mx thead tr:first-child th:nth-child(n+4){border-left:2px solid var(--ln)}#mx td:nth-child(2){white-space:nowrap;padding-right:14px}#mx td:first-child{padding-right:14px;white-space:nowrap}
+h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px;color:var(--ink)}.keping{display:flex;flex-wrap:wrap;gap:8px}.keping button{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:0 12px;font-size:15px;font-weight:600}.keping button:hover{background:var(--sf)}
 .cekl{list-style:none;padding:0;border-top:2px solid var(--ink)}.cekl li{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto;gap:4px 20px;padding:11px 0;border-bottom:1px solid var(--ln);font-size:15px}.cekl b button{background:none;border:0;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}.cekl a{color:inherit;font-weight:600;text-underline-offset:3px}.cekl p+p{margin-top:5px}
 .ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:4px 0 6px}
 .kartu{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px 18px}
@@ -137,13 +137,43 @@ h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px}.keping{display:flex;fle
 <section class="pad" id="h-kesiapan" hidden><div class="judul"><h2 id="jmx"></h2></div>
 <div class="ringkas" id="rk"></div>
 <h3 class="sub">Matriks kesiapan per lokasi</h3>
-<p class="ket">Isi matriks mengikuti jawaban GForm terakhir untuk tiap lokasi, diurutkan dari yang paling banyak butir beres. Klik nama lokasi untuk membuka detailnya.<br><span class="tkn beres" style="margin-left:0">✓</span>beres<span class="tkn proses">~</span>masih proses atau perlu tindak lanjut<span class="tkn belumx">!</span>belum ada atau jadi kendala</p>
-<div class="kartu mxk"><table id="mx"></table></div><h3 class="sub" id="jbl"></h3><p class="ket">Dikelompokkan per provinsi. Klik nama lokasi untuk melihatnya di peta.</p><div class="provs" id="bl"></div></section>
-<section class="pad" id="h-jarak" hidden><div class="judul"><h2>Jarak SNT ke kecamatan terjauh</h2><button id="salin">Salin tabel ke spreadsheet</button></div>
+<p class="ket">Matriks ini menampilkan hasil survei terakhir setiap lokasi, diurutkan dari lokasi dengan butir selesai terbanyak. Klik nama lokasi untuk melihat rinciannya.<br><span class="tkn beres" style="margin-left:0">✓</span>selesai<span class="tkn proses">~</span>dalam proses atau perlu tindak lanjut<span class="tkn belumx">!</span>belum tersedia atau menjadi kendala</p>
+<div class="kartu mxk"><table id="mx"></table></div><h3 class="sub" id="jbl"></h3><p class="ket">Dikelompokkan menurut provinsi. Klik nama lokasi untuk melihatnya di peta.</p><div class="provs" id="bl"></div></section>
+<section class="pad" id="h-jarak" hidden><div class="judul"><h2>Jarak SNT ke kecamatan terjauh</h2><button id="salin">Salin tabel</button></div>
 <div class="ringkas empat" id="rj"></div>
 <h3 class="sub">Rincian per lokasi</h3>
-<p class="ket">Diurutkan dari yang paling jauh. Jarak dihitung garis lurus dari titik SNT ke titik tengah kecamatan, jadi lewat jalan pasti lebih jauh. “Ujung wilayah” adalah titik batas kecamatan yang paling jauh dari SNT. “Beda daratan” berarti kecamatan itu tidak tersambung darat menurut batas wilayah, jadi kemungkinan perlu menyeberang.</p>
+<p class="ket">Diurutkan dari jarak terjauh. Jarak diukur secara garis lurus dari titik SNT ke titik tengah kecamatan, sehingga jarak tempuh melalui jalan akan lebih panjang. “Ujung wilayah” adalah titik batas kecamatan yang paling jauh dari SNT. “Berbeda daratan” berarti kecamatan tersebut tidak terhubung melalui darat berdasarkan batas wilayah, sehingga kemungkinan memerlukan penyeberangan.</p>
 <div class="kartu mxk"><table class="stack tbj"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div></section>
+<style>
+.ringkas.lima{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.f27{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:22px 0 12px}
+.f27 input{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px;width:min(100%,420px)}
+#det27 .prog{grid-template-columns:minmax(96px,42%) minmax(0,1fr)}
+.f27 .keping button[aria-pressed=true]{background:var(--tua);border-color:var(--tua);color:#fff;box-shadow:inset 0 -3px 0 var(--or)}.f27 .keping small{font-weight:400;margin-left:4px;opacity:.85}
+.p27{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);height:clamp(440px,66vh,660px);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+#kanvas27{position:absolute;inset:0;background:var(--laut);font:inherit}#det27{border-left:1px solid var(--ln);overflow-y:auto;background:var(--bg)}
+@media(max-width:860px){.p27{grid-template-columns:minmax(0,1fr);height:auto}.p27 .petawrap{height:min(60vh,440px)}#det27{border-left:0;border-top:1px solid var(--ln)}}
+.i27{background:none;border:0}
+.m27{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;font-size:13px;font-weight:800;line-height:1;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ink),0 1px 4px rgba(0,0,0,.3)}
+.m27.kira{border:2px dashed var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.3)}.m27.pilih{transform:scale(1.3);box-shadow:0 0 0 3px var(--ac),0 1px 6px rgba(0,0,0,.4)}
+.legenda .m27,.ket .m27{width:18px;height:18px;font-size:11px;box-shadow:0 0 0 1px var(--ink)}.legenda .m27.kira{box-shadow:none}
+.titik27{display:flex;flex-wrap:wrap;gap:4px 14px}.titik27>span{display:inline-flex;align-items:center;gap:6px;min-height:26px}
+.j27{font-size:19px;font-weight:800;line-height:1.2}.mu27{display:block;color:var(--mu);font-size:14px}
+#tb27 tr.pilih{background:var(--sf);box-shadow:inset 4px 0 0 var(--ac)}#tb27 td small.mu27{font-size:13px}#tb27 .tkn{vertical-align:-3px;margin-right:6px}
+.ket .m27{display:inline-grid;vertical-align:-4px;margin:0 3px;width:18px;height:18px;font-size:11px}
+.asp h4{margin:12px 0 2px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+.aspek small{color:var(--mu);font-size:13px}.stat .tkn{margin-right:8px;width:22px;height:22px;font-size:14px}
+#det27 .rute button{background:none;color:inherit;border:1px solid var(--ln)}
+</style>
+<section class="pad" id="h-2027" hidden><div class="judul"><h2>Calon lokasi pembangunan SNT tahun 2027</h2><button id="salin27">Salin tabel</button></div>
+<p class="ket" id="k27"></p>
+<div class="ringkas lima" id="r27"></div>
+<div class="f27"><input id="cari27" type="search" placeholder="Cari provinsi, kabupaten/kota, atau kecamatan" aria-label="Cari calon lokasi" autocomplete="off"><div class="keping" id="kl27" role="group" aria-label="Saring menurut klaster"></div></div>
+<div class="p27"><div class="petawrap"><div id="kanvas27" role="region" aria-label="Peta calon lokasi 2027"></div>
+<div class="atas"><select id="dasar27" aria-label="Peta dasar" hidden><option value="">Peta wilayah</option><option value="World_Street_Map">Peta jalan</option><option value="World_Imagery">Citra satelit</option></select></div>
+<div class="legenda" id="leg27"></div></div><aside id="det27" aria-live="polite"></aside></div>
+<h3 class="sub" id="jt27">Daftar calon lokasi</h3>
+<div class="kartu mxk"><table class="stack tbj"><thead><tr id="th27"></tr></thead><tbody id="tb27"></tbody></table></div></section>
 <div id="lihat" hidden role="dialog" aria-modal="true" aria-labelledby="lihat-j"><div class="lihat-atas"><b id="lihat-j"></b><div><button data-z="0.625" aria-label="Perkecil" title="Perkecil">−</button><button data-z="1.6" aria-label="Perbesar" title="Perbesar">+</button><button data-putar="-90" aria-label="Putar ke kiri" title="Putar ke kiri">⟲</button><button data-putar="90" aria-label="Putar ke kanan" title="Putar ke kanan">⟳</button><a id="lihat-pdf" target="_blank" rel="noopener">Buka PDF</a><button data-tutup aria-label="Tutup" title="Tutup (Esc)">✕</button></div></div>
 <div class="lihat-isi" id="lihat-isi"><div id="lihat-kanvas"><img id="lihat-img" alt=""></div><p id="lihat-muat">Memuat gambar…</p></div></div>
 <script>/*LEAFLET_JS*/</script>
@@ -153,8 +183,9 @@ h3.sub{font-size:18px;font-weight:800;margin:28px 0 8px}.keping{display:flex;fle
 const $=q=>document.querySelector(q),D=DB.snt;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}),f1=x=>x.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}),km=x=>x==null?'–':f1(x)+' km';
-const ST={siap:'Siap dibangun',catatan:'Siap dengan catatan',belum_siap:'Belum siap',belum:'Belum disurvei',bangunan:'Sudah ada bangunan'};
-const TK={beres:['beres','✓','Beres'],proses:['proses','~','Proses'],belum:['belumx','!','Belum'],lain:['lain','?','Tidak terbaca']};
+// urutan dari yang paling positif ke paling negatif (dipakai di legenda dan pilihan status)
+const ST={bangunan:'Telah dibangun',siap:'Siap dibangun',catatan:'Siap dengan catatan',belum_siap:'Belum siap',belum:'Belum disurvei'};
+const TK={beres:['beres','✓','Selesai'],proses:['proses','~','Dalam proses'],belum:['belumx','!','Belum terpenuhi'],lain:['lain','?','Belum dinilai']};
 const tkn=(n,t='')=>`<span class="tkn ${TK[n][0]}" title="${esc(t)}" aria-label="${TK[n][2]}">${TK[n][1]}</span>`;
 const dot=s=>`<i class="dot" style="background:var(--${s})"></i>`;
 D.forEach((d,i)=>{d.i=i;d.jauh=d.jarak[0];d.jd=d.jarak.find(j=>!j.laut);d.pdk=d.nama.replace(/^SNT /,'');d.id='snt-'+d.pdk.toLowerCase().replace(/[^a-z0-9]+/g,'-')});
@@ -163,10 +194,10 @@ const PT=D.filter(d=>d.status!=='bangunan'),SV=PT.filter(d=>d.survei),BL=PT.filt
 const BK=[10,25,50,75],wj=v=>`var(--q${1+BK.filter(x=>v>=x).length})`;
 const S={sel:null,kec:null,mode:'lahan',status:'',cari:'',isi:'jarak',tab:'peta'};
 const urut=D.map(d=>d.jauh.km).sort((a,b)=>a-b),m=urut.length/2,med=urut.length%2?urut[Math.floor(m)]:(urut[m-1]+urut[m])/2;
-const KP=[{l:'Lokasi dipantau',v:PT.length},{l:'Sudah disurvei',v:`${SV.length}<small> dari ${PT.length} · ${Math.round(SV.length/PT.length*100)}%</small>`,m:SV.length/PT.length,s:'sudah'},
+const KP=[{l:'Lokasi dipantau',v:PT.length},{l:'Telah disurvei',v:`${SV.length}<small> dari ${PT.length} · ${Math.round(SV.length/PT.length*100)}%</small>`,m:SV.length/PT.length,s:'sudah'},
  ...['siap','catatan','belum_siap'].map((s,i)=>({l:ST[s],v:PT.filter(d=>d.status===s).length,s,i,d:1})).filter(x=>x.i<2||x.v),{l:'Median jarak terjauh',v:km(med)}];
-$('#kpi').innerHTML=KP.map(k=>`<div${k.s?` data-kst="${k.s}"`:''}><dt>${k.d?dot(k.s):''}${k.l}</dt><dd>${k.s?`<button aria-pressed="false" aria-label="Tampilkan di peta: ${k.l}" title="Klik untuk tampilkan di peta">${k.v}</button>`:k.v}${k.m!=null?`<span class="meter"><i style="width:${k.m*100}%"></i></span>`:''}</dd></div>`).join('');
-$('#sub').innerHTML=`Kesiapan lahan dan jarak layanan${DB.dibuat?'<br>Data per '+esc(DB.dibuat):''}`;
+$('#kpi').innerHTML=KP.map(k=>`<div${k.s?` data-kst="${k.s}"`:''}><dt>${k.d?dot(k.s):''}${k.l}</dt><dd>${k.s?`<button aria-pressed="false" aria-label="Tampilkan di peta: ${k.l}" title="Klik untuk menampilkan di peta">${k.v}</button>`:k.v}${k.m!=null?`<span class="meter"><i style="width:${k.m*100}%"></i></span>`:''}</dd></div>`).join('');
+$('#sub').innerHTML=`Pemantauan kesiapan lahan dan jangkauan layanan${DB.dibuat?'<br>Data per '+esc(DB.dibuat):''}`;
 
 // ----- peta -----
 const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -175,8 +206,9 @@ map.attributionControl.setPrefix('');map.attributionControl.addAttribution('Bata
 const NUS=L.latLngBounds([[-11,95],[6,141]]);map.fitBounds(NUS,{padding:[14,14]});
 for(const [n,z] of [['dasar',250],['kec',300],['garis',450],['titik',460]]){map.createPane(n);map.getPane(n).style.zIndex=z}
 map.getPane('garis').style.pointerEvents='none';
-const lDasar=L.geoJSON({type:'FeatureCollection',features:DB.dasar.map(c=>({type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:c}}))},
- {pane:'dasar',interactive:false,style:{fillColor:'var(--darat)',fillOpacity:1,color:'var(--tepi)',weight:.8}}).addTo(map);
+const FC={type:'FeatureCollection',features:DB.dasar.map(c=>({type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:c}}))},
+ GD={pane:'dasar',interactive:false,style:{fillColor:'var(--darat)',fillOpacity:1,color:'var(--tepi)',weight:.8}};
+const lDasar=L.geoJSON(FC,GD).addTo(map);
 const lKec=L.featureGroup().addTo(map),lGaris=L.featureGroup().addTo(map),lJalan=L.featureGroup().addTo(map),lTitik=L.featureGroup().addTo(map);
 let ubin=null,poli={},daring=false,noRute=0;
 function pasangUbin(v){if(ubin){ubin.remove();ubin=null}
@@ -188,7 +220,7 @@ const gayaKec=()=>{const d=D[S.sel];if(!d)return;for(const j of d.jarak){const p
 function gambarTitik(){lTitik.clearLayers();const semua=S.sel==null;
  for(const d of semua?[...saring()].sort((a,b)=>!!a.survei-!!b.survei):[D[S.sel]]){
   const c=L.circleMarker([d.lat,d.lon],{pane:'titik',radius:semua?(map.getSize().x<600?6:9):8,color:semua?'var(--ink)':'var(--bg)',weight:semua?1.5:3,fillColor:!semua?'var(--ink)':S.mode==='lahan'?`var(--${d.status})`:wj(d.jauh.km),fillOpacity:1});
-  c.bindTooltip(semua?`<b>${esc(d.nama)}</b><br>${ST[d.status]}<br>Terjauh: Kec. ${esc(d.jauh.nama)}, ${km(d.jauh.km)}`:`<b>${esc(d.nama)}</b>`,{className:'t',direction:'top',offset:[0,-8],opacity:1});
+  c.bindTooltip(semua?`<b>${esc(d.nama)}</b><br>${ST[d.status]}<br>Kecamatan terjauh: ${esc(d.jauh.nama)}, ${km(d.jauh.km)}`:`<b>${esc(d.nama)}</b>`,{className:'t',direction:'top',offset:[0,-8],opacity:1});
   if(semua)c.on('click',()=>pilih(d.i));c.addTo(lTitik)}}
 function gambarGaris(){lGaris.clearLayers();lJalan.clearLayers();noRute++;const d=D[S.sel];if(!d)return;const j=d.jarak.find(x=>x.kode===S.kec),ll=[[d.lat,d.lon],[j.lat,j.lon]];
  L.polyline(ll,{pane:'garis',color:'var(--bg)',weight:6}).addTo(lGaris);L.polyline(ll,{pane:'garis',color:'var(--ac)',weight:3,dashArray:j.laut?'7 6':null}).addTo(lGaris);
@@ -203,37 +235,39 @@ async function hitungJalan(b){const d=D[S.sel],j=d.jarak.find(x=>x.kode===S.kec)
  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${d.lon},${d.lat};${j.lon},${j.lat}?overview=full&geometries=geojson`);const x=await r.json();if(no!==noRute)return;
   const rt=x.routes[0],meleset=Math.max(...x.waypoints.map(w=>w.distance))/1000;lJalan.clearLayers();
   L.geoJSON(rt.geometry,{pane:'garis',interactive:false,style:{color:'var(--ink)',weight:4,opacity:.85}}).addTo(lJalan);
-  $('#jalan').innerHTML=`<b>Lewat jalan ± ${km(rt.distance/1000)}</b>${meleset>2?`, belum termasuk ${km(meleset)} dari jalan terdekat ke titik tujuan`:''}`}
- catch{if(no===noRute)$('#jalan').textContent='Rute jalan tidak ditemukan. Coba lewat Google Maps.'}}
+  $('#jalan').innerHTML=`<b>Melalui jalan ± ${km(rt.distance/1000)}</b>${meleset>2?`, belum termasuk ${km(meleset)} dari jalan terdekat ke titik tujuan`:''}`}
+ catch{if(no===noRute)$('#jalan').textContent='Rute jalan tidak ditemukan. Silakan gunakan Google Maps.'}}
 
 // ----- panel -----
 function saring(){const q=S.cari.toLowerCase();return D.filter(d=>(!q||(d.nama+' '+d.kab+' '+d.prov+' '+d.jauh.nama).toLowerCase().includes(q))&&(!S.status||(S.status==='sudah'?!!d.survei:d.status===S.status)))
  .sort((a,b)=>S.mode==='lahan'&&!!b.survei-!!a.survei||b.jauh.km-a.jauh.km)}
 const maks=Math.max(...D.map(d=>d.jauh.km)),bar=(v,mx)=>`<span class="bar"><i style="width:${Math.max(1,v/mx*100)}%;background:${wj(v)}"></i></span>`;
-function daftar(){$('#gulir').innerHTML=saring().map(d=>`<button class="brs" data-i="${d.i}"><b>${esc(d.pdk)}</b><span class="km">${km(d.jauh.km)}</span><small>${dot(d.status)}${ST[d.status]}</small><small class="kn">ke Kec. ${esc(d.jauh.nama)}</small>${S.mode==='jarak'?bar(d.jauh.km,maks):''}</button>`).join('')||'<p class="kosong">Tidak ada SNT yang cocok dengan pencarian ini.</p>'}
+function daftar(){$('#gulir').innerHTML=saring().map(d=>`<button class="brs" data-i="${d.i}"><b>${esc(d.pdk)}</b><span class="km">${km(d.jauh.km)}</span><small>${dot(d.status)}${ST[d.status]}</small><small class="kn">ke Kec. ${esc(d.jauh.nama)}</small>${S.mode==='jarak'?bar(d.jauh.km,maks):''}</button>`).join('')||'<p class="kosong">Tidak ada lokasi yang sesuai dengan pencarian.</p>'}
+const MUTU={dikoreksi:'Koordinat titik SNT ini telah disesuaikan dari data sumber.',ragu:'Koordinat titik SNT ini telah disesuaikan dari data sumber dan masih memerlukan konfirmasi.',
+ gform:'Koordinat titik SNT ini diambil dari hasil survei lapangan.',perkiraan:'Titik SNT ini masih berupa perkiraan (titik tengah kecamatan).'};
 function isiJarak(d){const j=d.jarak.find(x=>x.kode===S.kec),t=j===d.jauh;
- return `<div class="det"><div><div class="besar">${f1(j.km)} <small>km</small></div><div>${t?'ke kecamatan terjauh':'ke kecamatan'}, <b>${esc(j.nama)}</b>${j.ujung?`. Sampai ujung wilayahnya ${km(j.ujung)}.`:''}${j.geser?' Diukur ke bagian kecamatan yang sedaratan dengan SNT.':''}</div></div>
- ${j.laut?`<p class="awas">Beda daratan dengan SNT, kemungkinan perlu menyeberang.${t&&d.jd?` Terjauh yang sedaratan: ${esc(d.jd.nama)}, ${km(d.jd.km)}.`:''}</p>`:''}
+ return `<div class="det"><div><div class="besar">${f1(j.km)} <small>km</small></div><div>${t?'ke kecamatan terjauh':'ke kecamatan'}, <b>${esc(j.nama)}</b>${j.ujung?`. Jarak ke ujung wilayahnya ${km(j.ujung)}.`:''}${j.geser?' Diukur ke bagian kecamatan yang sedaratan dengan SNT.':''}</div></div>
+ ${j.laut?`<p class="awas">Berbeda daratan dengan SNT, kemungkinan memerlukan penyeberangan.${t&&d.jd?` Kecamatan terjauh yang sedaratan: ${esc(d.jd.nama)}, ${km(d.jd.km)}.`:''}</p>`:''}
  <div class="rute"><span id="jalan">${daring?'<button data-jalan>Hitung jarak jalan</button>':''}</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${d.lat},${d.lon}&destination=${j.lat},${j.lon}&travelmode=driving">Rute di Google Maps</a></div>
- ${d.mutu!=='ok'?`<p class="awas">Titik SNT ini hasil koreksi: ${esc(d.cek[0])}.</p>`:''}</div>`
- +d.jarak.map(x=>`<button class="brs" data-k="${esc(x.kode)}" aria-pressed="${x.kode===S.kec}"><b>${esc(x.nama)}</b><span class="km">${km(x.km)}</span>${x.laut?'<small>beda daratan</small>':''}${bar(x.km,d.jauh.km)}</button>`).join('')}
-function isiLahan(d){const s=d.survei;if(!s)return `<div class="det"><div class="stat">${dot(d.status)}${ST[d.status]}</div><p>${d.status==='bangunan'?'Lokasi ini sudah ada bangunannya, jadi tidak masuk survei lahan.':'Belum ada jawaban GForm untuk lokasi ini. Setelah tim teknis mengisi, jalankan ulang script-nya.'}</p></div>`;
- const asp=[...new Set(s.butir.map(b=>b.aspek))],c=d.cek.filter(x=>/^(Status akhir|ID lokasi)/.test(x));
- return `<div class="det"><div class="stat">${dot(d.status)}${ST[d.status]}</div>${c.length?`<div class="awas">${c.map(x=>`<p>${esc(x)}.</p>`).join('')}</div>`:''}
- <dl class="prog"><dt>Tanggal survei</dt><dd>${esc(s.tgl||'–')}</dd><dt>Luas lahan</dt><dd>${s.luas!=null?nf.format(s.luas)+' ha':esc(s.luasAsli||'–')}</dd><dt>Status awal tanah</dt><dd>${esc(s.awal||'–')}</dd><dt>Peralihan hak</dt><dd>${esc(s.peralihan||'–')}</dd><dt>Alamat</dt><dd>${esc(s.alamat||'–')}</dd><dt>Surveyor</dt><dd>${esc(s.petugas||'–')}</dd></dl>
- ${asp.map(a=>{const b=s.butir.filter(x=>x.aspek===a);return `<div class="asp" style="display:block;border:0;padding:0"><h3>${esc(a)}<span>${b.filter(x=>x.nilai==='beres').length} dari ${b.length} beres</span></h3>${b.map(x=>`<div>${tkn(x.nilai)}<span>${esc(x.nama)}</span><span>${esc(x.jawab)}</span></div>`).join('')}</div>`}).join('')}
+ ${MUTU[d.mutu]?`<p class="awas">${MUTU[d.mutu]}</p>`:''}</div>`
+ +d.jarak.map(x=>`<button class="brs" data-k="${esc(x.kode)}" aria-pressed="${x.kode===S.kec}"><b>${esc(x.nama)}</b><span class="km">${km(x.km)}</span>${x.laut?'<small>berbeda daratan</small>':''}${bar(x.km,d.jauh.km)}</button>`).join('')}
+function isiLahan(d){const s=d.survei;if(!s)return `<div class="det"><div class="stat">${dot(d.status)}${ST[d.status]}</div><p>${d.status==='bangunan'?'SNT di lokasi ini telah dibangun, sehingga tidak termasuk dalam survei kesiapan lahan.':'Survei kesiapan lahan untuk lokasi ini belum dilaksanakan.'}</p></div>`;
+ const asp=[...new Set(s.butir.map(b=>b.aspek))],c=d.catatan||[];
+ return `<div class="det"><div class="stat">${dot(d.status)}${ST[d.status]}</div>${c.length?`<div class="awas">${c.map(x=>`<p><b>Catatan:</b> ${esc(x)}</p>`).join('')}</div>`:''}
+ <dl class="prog"><dt>Tanggal survei</dt><dd>${esc(s.tgl||'–')}</dd><dt>Luas lahan</dt><dd>${s.luas!=null?nf.format(s.luas)+' ha':esc(s.luasAsli||'–')}</dd><dt>Kecamatan dan desa</dt><dd>${esc(s.alamat||'–')}</dd></dl>
+ ${asp.map(a=>{const b=s.butir.filter(x=>x.aspek===a);return `<div class="asp" style="display:block;border:0;padding:0"><h3>${esc(a)}<span>${b.filter(x=>x.nilai==='beres').length} dari ${b.length} selesai</span></h3>${b.map(x=>`<div>${tkn(x.nilai)}<span>${esc(x.nama)}</span><span>${esc(x.jawab)}</span></div>`).join('')}</div>`}).join('')}
  <div>${s.teks.map((t,i)=>`<details${i?'':' open'}><summary>${esc(t.judul)}</summary><p>${esc(t.isi)}</p></details>`).join('')}</div>
- ${s.link.length?`<div><b>Berkas di Drive</b><div class="lnk">${s.link.map(l=>`<a target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.nama)}</a>`).join('')}</div></div>`:''}
- ${d.riwayat.length?`<div><b>Survei sebelumnya</b>${d.riwayat.map(r=>`<p>${esc(r.tgl)}: ${esc(r.akhir)}</p>`).join('')}</div>`:''}</div>`}
+ ${s.link.length?`<div><b>Dokumen pendukung (Google Drive)</b><div class="lnk">${s.link.map(l=>`<a target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.nama)}</a>`).join('')}</div></div>`:''}
+ ${d.riwayat.length?`<div><b>Riwayat survei sebelumnya</b>${d.riwayat.map(r=>`<p>${esc(r.tgl)}: ${esc(r.akhir)}</p>`).join('')}</div>`:''}</div>`}
 // ----- site plan -----
 const drv=(sp,w)=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(sp.id)}&sz=w${w}`,pdf=sp=>`https://drive.google.com/file/d/${encodeURIComponent(sp.id)}/view`;
 function isiSite(d){const sp=d.siteplan;
- if(!sp)return `<div class="det"><div class="stat">Site plan</div><p>Belum ada gambar site plan untuk lokasi ini.</p></div>`;
+ if(!sp)return `<div class="det"><div class="stat">Site plan</div><p>Gambar site plan untuk lokasi ini belum tersedia.</p></div>`;
  return `<div class="det"><div class="rute"><button data-sp>Perbesar</button><a target="_blank" rel="noopener" href="${esc(pdf(sp))}">Buka PDF di Google Drive</a></div>
  <button class="sp" data-sp aria-label="Perbesar site plan ${esc(d.pdk)}"><img src="${esc(sp.kecil||sp.besar||drv(sp,1200))}" alt="Site plan ${esc(d.pdk)}"><span class="sp-ket">Memuat gambar…</span></button>
  <p class="spnama">${esc(sp.nama)}${sp.hal>1?` · halaman ${sp.hal}`:''}</p></div>`}
 document.addEventListener('load',e=>{const s=e.target.closest?.('.sp');if(s)s.classList.add('ok')},true);
-document.addEventListener('error',e=>{const s=e.target.closest?.('.sp');if(s)s.querySelector('.sp-ket').textContent='Gambar tidak bisa dimuat. Coba buka lewat Google Drive.'},true);
+document.addEventListener('error',e=>{const s=e.target.closest?.('.sp');if(s)s.querySelector('.sp-ket').textContent='Gambar tidak dapat dimuat. Silakan buka melalui Google Drive.'},true);
 const LV={z:1,r:0,sp:null,balik:null},putaran={};
 function tata(){const im=$('#lihat-img'),box=$('#lihat-isi'),nw=im.naturalWidth,nh=im.naturalHeight;if(!nw)return;
  const pt=LV.r%180!==0,rw=pt?nh:nw,rh=pt?nw:nh,s=Math.min((box.clientWidth-24)/rw,(box.clientHeight-24)/rh)*LV.z,w=nw*s,h=nh*s;
@@ -244,7 +278,7 @@ function aturZoom(z){const box=$('#lihat-isi'),cx=(box.scrollLeft+box.clientWidt
 function bukaSite(d){const sp=d&&d.siteplan;if(!sp)return;Object.assign(LV,{sp,z:1,r:putaran[sp.id]||0,balik:document.activeElement});
  $('#lihat-j').textContent='Site plan '+d.pdk;$('#lihat-pdf').href=pdf(sp);
  const im=$('#lihat-img'),m=$('#lihat-muat');m.hidden=false;m.textContent='Memuat gambar…';im.style.visibility='hidden';
- im.onload=()=>{m.hidden=true;im.style.visibility='';tata()};im.onerror=()=>{if(sp.kecil&&im.src!==sp.kecil){m.textContent='Memuat versi kecil…';im.src=sp.kecil}else m.textContent='Gambar tidak bisa dimuat. Coba "Buka PDF".'};
+ im.onload=()=>{m.hidden=true;im.style.visibility='';tata()};im.onerror=()=>{if(sp.kecil&&im.src!==sp.kecil){m.textContent='Memuat versi kecil…';im.src=sp.kecil}else m.textContent='Gambar tidak dapat dimuat. Silakan gunakan tombol "Buka PDF".'};
  $('#lihat').hidden=false;document.body.style.overflow='hidden';im.src=sp.besar||drv(sp,3000);if(im.complete&&im.naturalWidth)im.onload();$('#lihat [data-tutup]').focus()}
 function tutupSite(){$('#lihat').hidden=true;document.body.style.overflow='';LV.balik?.focus?.()}
 $('#lihat').onclick=e=>{const b=e.target.closest('button');
@@ -253,9 +287,9 @@ $('#lihat').onclick=e=>{const b=e.target.closest('button');
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lihat').hidden)tutupSite()});
 addEventListener('resize',()=>{if(!$('#lihat').hidden)tata()});
 function panel(){
- if(S.sel==null){$('#kepala').innerHTML=`<h2>Pilih lokasi SNT</h2><div class="alat"><input id="cari" type="search" placeholder="Cari kabupaten atau kecamatan" aria-label="Cari lokasi" autocomplete="off">
+ if(S.sel==null){$('#kepala').innerHTML=`<h2>Pilih lokasi SNT</h2><div class="alat"><input id="cari" type="search" placeholder="Cari kabupaten/kota atau kecamatan" aria-label="Cari lokasi" autocomplete="off">
   <select id="mode" aria-label="Warna peta"><option value="lahan">Kesiapan lahan</option><option value="jarak">Jarak terjauh</option></select>
-  <select id="status" aria-label="Saring status"><option value="">Semua status</option><option value="sudah">Sudah disurvei</option>${Object.keys(ST).filter(s=>D.some(d=>d.status===s)).map(s=>`<option value="${s}">${ST[s]}</option>`).join('')}</select></div>`;
+  <select id="status" aria-label="Saring status"><option value="">Semua status</option><option value="sudah">Telah disurvei</option><optgroup label="Status kesiapan lahan">${Object.keys(ST).filter(s=>D.some(d=>d.status===s)).map(s=>`<option value="${s}">${ST[s]}</option>`).join('')}</optgroup></select></div>`;
   $('#cari').value=S.cari;$('#mode').value=S.mode;$('#status').value=S.status;
   $('#cari').oninput=e=>{S.cari=e.target.value;daftar();gambarTitik()};$('#mode').onchange=e=>{S.mode=e.target.value;daftar();gambarTitik();legenda()};$('#status').onchange=e=>{S.status=e.target.value;daftar();gambarTitik();legenda()};daftar();return}
  const d=D[S.sel];$('#kepala').innerHTML=`<h2>${esc(d.nama)}</h2><span>Kec. ${esc(d.kec)}, ${esc(d.kab.replace(/^Kabupaten /,'Kab. '))}, ${esc(d.prov)}</span><div class="seg"><button data-isi="jarak" aria-pressed="${S.isi==='jarak'}">Jarak</button><button data-isi="lahan" aria-pressed="${S.isi==='lahan'}">Kesiapan lahan</button><button data-isi="site" aria-pressed="${S.isi==='site'}">Site plan</button></div>`;
@@ -263,7 +297,7 @@ function panel(){
 $('#kepala').onclick=e=>{const b=e.target.closest('[data-isi]');if(b){S.isi=b.dataset.isi;panel();$('#gulir').scrollTop=0}};
 $('#gulir').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i!=null)pilih(+b.dataset.i);else if(b.dataset.k){const y=$('#gulir').scrollTop;S.kec=b.dataset.k;gayaKec();gambarGaris();panel();$('#gulir').scrollTop=y}else if('jalan' in b.dataset)hitungJalan(b);else if('sp' in b.dataset)bukaSite(D[S.sel])};
 // peta jalan, satelit, dan jarak jalan hanya ditawarkan kalau internetnya bisa dijangkau
-{const uji=new Image();uji.onload=()=>{daring=true;$('#dasar').hidden=false;if(S.sel!=null&&S.isi==='jarak')panel()};uji.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/4/8/12'}
+{const uji=new Image();uji.onload=()=>{daring=true;$('#dasar').hidden=false;$('#dasar27').hidden=false;if(S.sel!=null&&S.isi==='jarak')panel()};uji.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/4/8/12'}
 
 // ----- pindah tampilan -----
 const alamat=h=>{try{history.replaceState(null,'','#'+h)}catch{}};
@@ -277,32 +311,33 @@ function pilih(i,isi){S.sel=i;if(isi)S.isi=isi;lKec.clearLayers();poli={};$('#se
 $('#semua').onclick=()=>pilih(null);
 $('#legenda').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;S.status=S.status===b.dataset.st?'':b.dataset.st;const sel=$('#status');if(sel)sel.value=S.status;daftar();gambarTitik();legenda()};
 $('#kpi').onclick=e=>{const b=e.target.closest('[data-kst]');if(!b)return;S.status=S.status===b.dataset.kst?'':b.dataset.kst;S.mode='lahan';buka('peta');if(S.sel!=null)pilih(null);else{panel();gambarTitik();legenda();alamat('peta')}};
-const TAB=[['peta','Peta'],['kesiapan','Kesiapan lahan'],['jarak','Rekap jarak']];
+// tab 2027 hanya muncul kalau data calon lokasinya ada
+const TAB=[['peta','Peta'],['kesiapan','Kesiapan lahan'],['jarak','Rekapitulasi jarak'],...(DB.c27&&DB.c27.lokasi.length?[['2027','Calon lokasi 2027']]:[])];
 $('#tab').innerHTML=TAB.map(t=>`<button role="tab" data-t="${t[0]}" id="t-${t[0]}" aria-controls="h-${t[0]}">${t[1]}</button>`).join('');
-try{if(localStorage.getItem('snt-kunci')){const k=document.createElement('button');k.textContent='Keluar';k.style.marginLeft='auto';k.title='Lupakan sandi di perangkat ini';k.onclick=()=>{localStorage.removeItem('snt-kunci');location.reload()};$('#tab').append(k)}}catch{}
-function buka(t){S.tab=t;for(const [k] of TAB){$('#h-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)}if(t==='peta'){map.invalidateSize();pasSudut()}}
+try{if(localStorage.getItem('snt-kunci')){const k=document.createElement('button');k.textContent='Keluar';k.style.marginLeft='auto';k.title='Hapus kata sandi yang tersimpan di perangkat ini';k.onclick=()=>{localStorage.removeItem('snt-kunci');location.reload()};$('#tab').append(k)}}catch{}
+function buka(t){S.tab=t;for(const [k] of TAB){$('#h-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)}if(t==='peta'){map.invalidateSize();pasSudut()}else if(t==='2027')C27.tampil()}
 $('#tab').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;buka(b.dataset.t);alamat(b.dataset.t==='peta'&&S.sel!=null?D[S.sel].id:b.dataset.t)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-buka]');if(b){buka('peta');pilih(+b.dataset.buka,b.dataset.ke);scrollTo(0,0)}});
 const dariHash=()=>{const h=location.hash.slice(1),n=D.findIndex(d=>d.id===h);if(n>=0){buka('peta');pilih(n)}else if(TAB.some(t=>t[0]===h)&&h!=='peta')buka(h);else{buka('peta');pilih(null)}};
 
 // ----- tab kesiapan lahan -----
-$('#jmx').textContent=`${SV.length} dari ${PT.length} lokasi sudah disurvei`;
+$('#jmx').textContent=`${SV.length} dari ${PT.length} lokasi telah disurvei`;
 {const NL=['beres','proses','belum','lain'],WN={beres:'var(--siap)',proses:'var(--or)',belum:'var(--belum_siap)',lain:'var(--mu)'};
  const tumpuk=seg=>`<div class="tumpuk">${seg.filter(s=>s[1]).map(s=>`<i style="flex:${s[1]};background:${s[0]}" title="${esc(s[2])}: ${s[1]}"></i>`).join('')}</div>`;
  const SS=['siap','catatan','belum_siap','belum'].map(s=>[s,PT.filter(d=>d.status===s).length]).filter(x=>x[1]);
- let rk=`<div class="kartu"><h3>Progres survei</h3><div class="angka">${Math.round(SV.length/PT.length*100)}<small>%</small></div><p class="mu">${SV.length} dari ${PT.length} lokasi sudah disurvei</p>
+ let rk=`<div class="kartu"><h3>Progres survei</h3><div class="angka">${Math.round(SV.length/PT.length*100)}<small>%</small></div><p class="mu">${SV.length} dari ${PT.length} lokasi telah disurvei</p>
   ${tumpuk(SS.map(([s,n])=>[s==='belum'?'var(--ln)':`var(--${s})`,n,ST[s]]))}<ul class="kunci">${SS.map(([s,n])=>`<li>${dot(s)}${ST[s]}<b>${n}</b></li>`).join('')}</ul></div>`;
  if(SV.length){const b=SV[0].survei.butir,asp=[...new Set(b.map(x=>x.aspek))],awal=i=>!i||b[i].aspek!==b[i-1].aspek;
   const nil=(d,i)=>d.survei.butir[i]?.nilai,jml=(i,n)=>SV.filter(d=>nil(d,i)===n).length;
   rk+=`<div class="kartu"><h3>Kesiapan per aspek</h3>${asp.map(a=>{const v=SV.flatMap(d=>d.survei.butir.filter(x=>x.aspek===a)),h=Object.fromEntries(NL.map(n=>[n,v.filter(x=>x.nilai===n).length]));
-   return `<div class="aspek"><span>${esc(a)}</span><b>${Math.round(h.beres/v.length*100)}% beres</b>${tumpuk(NL.map(n=>[WN[n],h[n],TK[n][2]]))}</div>`}).join('')}
+   return `<div class="aspek"><span>${esc(a)}</span><b>${Math.round(h.beres/v.length*100)}% selesai</b>${tumpuk(NL.map(n=>[WN[n],h[n],TK[n][2]]))}</div>`}).join('')}
    <ul class="kunci baris">${['beres','proses','belum'].map(n=>`<li>${tkn(n)}${TK[n][2]}</li>`).join('')}</ul></div>`;
   const KD=b.map((x,i)=>({n:x.nama,a:x.aspek,bl:jml(i,'belum'),pr:jml(i,'proses')})).filter(x=>x.bl||x.pr).sort((p,q)=>q.bl-p.bl||q.pr-p.pr).slice(0,6);
-  rk+=`<div class="kartu"><h3>Paling sering jadi kendala</h3>${KD.length?`<ol class="kendala">${KD.map(x=>`<li><span><b>${esc(x.n)}</b><small>${esc(x.a)}</small></span><span>${x.bl?`${tkn('belum')}${x.bl}`:''}${x.pr?`${tkn('proses')}${x.pr}`:''}</span></li>`).join('')}</ol><p class="mu" style="margin-bottom:0">Angka = jumlah lokasi.</p>`:'<p class="mu">Belum ada kendala tercatat.</p>'}</div>`;
+  rk+=`<div class="kartu"><h3>Kendala yang paling sering muncul</h3>${KD.length?`<ol class="kendala">${KD.map(x=>`<li><span><b>${esc(x.n)}</b><small>${esc(x.a)}</small></span><span>${x.bl?`${tkn('belum')}${x.bl}`:''}${x.pr?`${tkn('proses')}${x.pr}`:''}</span></li>`).join('')}</ol><p class="mu" style="margin-bottom:0">Angka menunjukkan jumlah lokasi.</p>`:'<p class="mu">Belum ada kendala yang tercatat.</p>'}</div>`;
   const nb=d=>d.survei.butir.filter(x=>x.nilai==='beres').length,US=[...SV].sort((p,q)=>nb(q)/q.survei.butir.length-nb(p)/p.survei.butir.length);
-  $('#mx').innerHTML=`<thead><tr><th></th><th></th><th></th>${asp.map(a=>`<th colspan="${b.filter(x=>x.aspek===a).length}">${esc(a)}</th>`).join('')}</tr><tr><th>Lokasi</th><th>Status akhir</th><th class="skor">Beres</th>${b.map((x,i)=>`<th class="${awal(i)?'g':''}"><div class="v">${esc(x.nama)}</div></th>`).join('')}</tr></thead>
+  $('#mx').innerHTML=`<thead><tr><th></th><th></th><th></th>${asp.map(a=>`<th colspan="${b.filter(x=>x.aspek===a).length}">${esc(a)}</th>`).join('')}</tr><tr><th>Lokasi</th><th>Status akhir</th><th class="skor">Selesai</th>${b.map((x,i)=>`<th class="${awal(i)?'g':''}"><div class="v">${esc(x.nama)}</div></th>`).join('')}</tr></thead>
    <tbody>${US.map(d=>{const t=d.survei.butir.length,n=nb(d);return `<tr><td><button data-buka="${d.i}" data-ke="lahan">${esc(d.pdk)}</button></td><td title="${ST[d.status]}">${dot(d.status)}<span class="st">${ST[d.status]}</span></td><td class="skor"><b>${n}</b>/${t}<span class="mini"><i style="width:${n/t*100}%"></i></span></td>${d.survei.butir.map((x,i)=>`<td class="${awal(i)?'g':''}">${tkn(x.nilai,x.nama+': '+x.jawab)}</td>`).join('')}</tr>`}).join('')}</tbody>
-   <tfoot><tr><td colspan="3">Lokasi yang beres</td>${b.map((x,i)=>`<td class="${awal(i)?'g':''}" title="${esc(x.nama)}: ${jml(i,'beres')} dari ${SV.length} lokasi beres">${jml(i,'beres')}</td>`).join('')}</tr></tfoot>`}
+   <tfoot><tr><td colspan="3">Jumlah lokasi selesai</td>${b.map((x,i)=>`<td class="${awal(i)?'g':''}" title="${esc(x.nama)}: ${jml(i,'beres')} dari ${SV.length} lokasi selesai">${jml(i,'beres')}</td>`).join('')}</tr></tfoot>`}
  $('#rk').innerHTML=rk;
  const gp={};[...BL].sort((p,q)=>p.prov.localeCompare(q.prov)||p.pdk.localeCompare(q.pdk)).forEach(d=>(gp[d.prov]??=[]).push(d));
  $('#jbl').textContent=`${BL.length} lokasi belum disurvei`;
@@ -310,20 +345,113 @@ $('#jmx').textContent=`${SV.length} dari ${PT.length} lokasi sudah disurvei`;
 
 // ----- tab rekap jarak -----
 const H=['Lokasi','Provinsi','Kecamatan terjauh','Jarak (km)','Ujung wilayah (km)','Akses','Kesiapan lahan'];
-const urutD=[...D].sort((a,b)=>b.jauh.km-a.jauh.km),R=urutD.map(d=>[d.pdk,d.prov,d.jauh.nama,f1(d.jauh.km),d.jauh.ujung?f1(d.jauh.ujung):'–',d.jauh.laut?'Beda daratan':'Sedaratan',ST[d.status]]);
+const urutD=[...D].sort((a,b)=>b.jauh.km-a.jauh.km),R=urutD.map(d=>[d.pdk,d.prov,d.jauh.nama,f1(d.jauh.km),d.jauh.ujung?f1(d.jauh.ujung):'–',d.jauh.laut?'Berbeda daratan':'Sedaratan',ST[d.status]]);
 {const top=urutD[0],rata=D.reduce((s,d)=>s+d.jauh.km,0)/D.length,LB=['< 10 km','10–24 km','25–49 km','50–74 km','≥ 75 km'],kel=v=>BK.filter(x=>v>=x).length,
   HS=LB.map((l,i)=>D.filter(d=>kel(d.jauh.km)===i).length),mh=Math.max(...HS),NL=D.filter(d=>d.jauh.laut).length;
- $('#rj').innerHTML=`<div class="kartu"><h3>Median jarak</h3><div class="angka">${f1(med)}<small>km</small></div><p class="mu" style="margin-bottom:0">ke kecamatan terjauh di kabupatennya. Rata-rata ${km(rata)} dari ${D.length} lokasi.</p></div>
- <div class="kartu"><h3>Paling jauh</h3><div class="angka">${f1(top.jauh.km)}<small>km</small></div><p class="mu" style="margin-bottom:0"><button class="tautan" data-buka="${top.i}" data-ke="jarak">${esc(top.pdk)}</button> ke Kec. ${esc(top.jauh.nama)}${top.jauh.laut?', beda daratan':''}.</p></div>
+ $('#rj').innerHTML=`<div class="kartu"><h3>Median jarak</h3><div class="angka">${f1(med)}<small>km</small></div><p class="mu" style="margin-bottom:0">ke kecamatan terjauh di kabupaten/kota masing-masing. Rata-rata ${km(rata)} dari ${D.length} lokasi.</p></div>
+ <div class="kartu"><h3>Jarak terjauh</h3><div class="angka">${f1(top.jauh.km)}<small>km</small></div><p class="mu" style="margin-bottom:0"><button class="tautan" data-buka="${top.i}" data-ke="jarak">${esc(top.pdk)}</button> ke Kec. ${esc(top.jauh.nama)}${top.jauh.laut?', berbeda daratan':''}.</p></div>
  <div class="kartu"><h3>Sebaran jarak</h3><div class="hist">${LB.map((l,i)=>`<span>${l}</span><span><i style="width:${HS[i]/mh*100}%;background:var(--q${i+1})"></i></span><b>${HS[i]}</b>`).join('')}</div></div>
- <div class="kartu"><h3>Perlu menyeberang</h3><div class="angka">${NL}<small>lokasi</small></div><p class="mu" style="margin-bottom:0">kecamatan terjauhnya beda daratan dengan SNT, jadi kemungkinan perlu menyeberang.</p></div>`}
+ <div class="kartu"><h3>Memerlukan penyeberangan</h3><div class="angka">${NL}<small>lokasi</small></div><p class="mu" style="margin-bottom:0">kecamatan terjauhnya berbeda daratan dengan SNT, sehingga kemungkinan memerlukan penyeberangan.</p></div>`}
 $('#th').innerHTML=H.map((h,i)=>`<th${i==4?' class="n"':''}>${h}</th>`).join('');
 $('#tb').innerHTML=urutD.map((d,k)=>{const r=R[k],c=[`<button data-buka="${d.i}" data-ke="jarak">${esc(r[0])}</button>`,esc(r[1]),esc(r[2]),
   `<div class="jb"><b>${r[3]}</b><span><i style="width:${Math.max(1,d.jauh.km/maks*100)}%;background:${wj(d.jauh.km)}"></i></span></div>`,esc(r[4]),
   `<span class="chip${d.jauh.laut?' laut':''}">${r[5]}</span>`,`${dot(d.status)}${r[6]}`];
  return `<tr>${c.map((x,i)=>`<td data-l="${H[i]}"${i==4?' class="n"':''}>${x}</td>`).join('')}</tr>`}).join('');
-$('#salin').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText([H,...R].map(r=>r.join('\t')).join('\n'));b.textContent='Tersalin, tinggal tempel'}catch{getSelection().selectAllChildren($('#h-jarak table'));b.textContent='Tabel terpilih, tekan Ctrl+C'}setTimeout(()=>b.textContent='Salin tabel ke spreadsheet',3000)};
+$('#salin').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText([H,...R].map(r=>r.join('\t')).join('\n'));b.textContent='Tabel berhasil disalin'}catch{getSelection().selectAllChildren($('#h-jarak table'));b.textContent='Tabel telah dipilih, tekan Ctrl+C'}setTimeout(()=>b.textContent='Salin tabel',3000)};
 
+// ----- tab calon lokasi 2027 -----
+const C27=(()=>{const C=DB.c27;if(!C||!C.lokasi.length)return{tampil(){}};
+ const LK=C.lokasi,KL=Object.fromEntries(C.klaster.map(k=>[k[0],k])),n=LK.length;
+ LK.forEach((d,i)=>{d.i=i;d.kira=d.mutu==='kecamatan'||d.mutu==='kabupaten'});
+ const SR={ada:['beres','✓','Sudah ada sertifikat','Sudah ada'],belum:['belumx','!','Belum ada sertifikat','Belum ada'],'':['lain','?','Belum ada data','Belum ada data']},
+  WB={sudah:'Sudah',belum:'Belum','':'–'},S7={kl:null,cari:'',sel:null},hit=f=>LK.filter(f).length;
+ const nKl=k=>KL[k]?KL[k][1]:'Belum diklasterkan',kKl=k=>KL[k]&&KL[k][2]?`${KL[k][1]}: ${KL[k][2]}`:nKl(k);
+ const tk=(c,g)=>`<span class="tkn ${c}" aria-hidden="true">${g}</span>`,tsr=s=>tk(SR[s][0],SR[s][1]);
+ const ha=(v,t)=>v!=null?nf.format(v)+' ha':t||'',rentang=t=>t.replace(/(\d)\s*-\s*(\d)/,'$1–$2').replace(/\s*ha$/i,' ha').replace(/^([<>])\s*/,'$1 ');
+ const tumpuk=seg=>`<div class="tumpuk">${seg.filter(s=>s[1]).map(s=>`<i style="flex:${s[1]};background:${s[0]}" title="${esc(s[2])}: ${s[1]}"></i>`).join('')}</div>`;
+ const cocok=d=>(S7.kl==null||d.kl===S7.kl)&&(!S7.cari||`${d.prov} ${d.kab} ${d.kec} ${d.kecPeta||''}`.toLowerCase().includes(S7.cari));
+ // dokumen dikelompokkan supaya daftar yang panjang mudah dibaca
+ const GRUP=[['Legalitas lahan',/sertifikat tanah|hibah|kib|nup|penyerahan lahan|denah|titik batas/i],['Dukungan pemerintah daerah dan NPHD',/rekomendasi pemda|lokasi transit|dprd|nphd/i],
+  ['Tata ruang',/kkpr|rdtr|rtrw|lbs|lsd|pola ruang/i],['Teknis dan lingkungan',/topografi|bencana|teknis pu|citra satelit|ukl|andalalin|baku mutu|limbah|amdal/i]];
+ const grupDok=dok=>{const g=new Map([...GRUP.map(x=>[x[0],[]]),['Dokumen lainnya',[]]]);for(const x of dok)g.get((GRUP.find(r=>r[1].test(x[0]))||['Dokumen lainnya'])[0]).push(x);return [...g].filter(x=>x[1].length)};
+ const MT={dikoreksi:'Koordinat titik telah disesuaikan dari data sumber.',kecamatan:'Titik pada peta merupakan perkiraan (titik tengah kecamatan) karena koordinat lokasi belum tersedia atau belum valid.',
+  kabupaten:'Titik pada peta merupakan perkiraan (titik tengah kabupaten/kota) karena koordinat lokasi belum tersedia atau belum valid.'};
+
+ // ringkasan
+ {const kat=new Map();for(const d of LK){const k=d.kat||'Belum dikategorikan';kat.set(k,(kat.get(k)||0)+1)}
+  const KT=[...kat].sort((a,b)=>(a[0]==='Belum dikategorikan')-(b[0]==='Belum dikategorikan')||b[1]-a[1]);
+  const WS={ada:'var(--siap)',belum:'var(--belum_siap)','':'var(--ln)'},sr=Object.keys(SR).map(k=>[k,hit(d=>d.srt===k)]).filter(x=>x[1]);
+  const wb=[['sudah','var(--biru)','Sudah melalui website'],['belum','var(--q3)','Belum melalui website'],['','var(--ln)','Belum ada data']].map(x=>[...x,hit(d=>d.web===x[0])]).filter(x=>x[3]);
+  const kl=C.klaster.map(k=>[k,hit(d=>d.kl===k[0])]),mk=Math.max(...kl.map(x=>x[1]));
+  const vk=d=>['beres','proses','belum'].includes(d.vsrt)?d.vsrt:'';
+  const VS=[['beres','✓','Sesuai',WS.ada],['proses','~','Perlu tindak lanjut','var(--or)'],['belum','!','Tidak sesuai',WS.belum],['','?','Belum diverifikasi',WS['']]].map(x=>[...x,hit(d=>vk(d)===x[0])]).filter(x=>x[4]);
+  const lain=hit(d=>d.dok.some(x=>x[0]!=='Sertifikat Tanah'));
+  $('#r27').innerHTML=`<div class="kartu"><h3>Jumlah calon lokasi</h3><div class="angka">${n}<small>lokasi</small></div><p class="mu">di ${new Set(LK.map(d=>d.prov)).size} provinsi, menurut kategori usulan:</p><ul class="kunci">${KT.map(([k,v])=>`<li>${esc(k)}<b>${v}</b></li>`).join('')}</ul></div>
+  <div class="kartu"><h3>Status sertifikat lahan</h3><div class="angka">${hit(d=>d.srt==='ada')}<small>lokasi</small></div><p class="mu">telah memiliki sertifikat lahan</p>${tumpuk(sr.map(([k,v])=>[WS[k],v,SR[k][2]]))}<ul class="kunci">${sr.map(([k,v])=>`<li>${tsr(k)}${SR[k][2]}<b>${v}</b></li>`).join('')}</ul></div>
+  <div class="kartu"><h3>Klaster lahan</h3>${kl.map(([k,v])=>`<div class="aspek"><span>${esc(k[1])}${k[2]?` <small>· ${esc(k[2])}</small>`:''}</span><b>${v}</b><div class="tumpuk"><i style="width:${v/mk*100}%;background:var(--biru)"></i></div></div>`).join('')}</div>
+  <div class="kartu"><h3>Pengusulan melalui website</h3><div class="angka">${hit(d=>d.web==='sudah')}<small>lokasi</small></div><p class="mu">telah diusulkan melalui website</p>${tumpuk(wb.map(x=>[x[1],x[3],x[2]]))}<ul class="kunci">${wb.map(x=>`<li><i class="dot" style="background:${x[1]}"></i>${x[2]}<b>${x[3]}</b></li>`).join('')}</ul></div>
+  <div class="kartu"><h3>Verifikasi sertifikat tanah</h3><div class="angka">${hit(d=>d.vsrt==='beres')}<small>lokasi</small></div><p class="mu">sertifikat tanahnya dinyatakan sesuai</p>${tumpuk(VS.map(x=>[x[3],x[4],x[2]]))}<ul class="kunci">${VS.map(x=>`<li>${tk(TK[x[0]||'lain'][0],x[1])}${x[2]}<b>${x[4]}</b></li>`).join('')}</ul>${lain?`<p class="mu" style="margin-bottom:0">Dokumen lainnya telah diverifikasi untuk ${lain} lokasi.</p>`:''}</div>`}
+ $('#k27').innerHTML=`Peta dan tabel berikut menampilkan calon lokasi pembangunan SNT tahun 2027 beserta status lahan dan hasil verifikasi dokumennya. Warna titik menunjukkan status sertifikat lahan. Titik bergaris tepi putus-putus<span class="m27 kira" style="background:var(--bg)"></span>merupakan perkiraan lokasi (titik tengah kecamatan atau kabupaten/kota) karena koordinat belum tersedia atau belum valid. Klik titik atau nama lokasi untuk melihat rinciannya.`;
+ $('#leg27').innerHTML=`<b>Status sertifikat lahan</b><div class="titik27">${Object.keys(SR).filter(k=>LK.some(d=>d.srt===k)).map(k=>`<span><span class="m27 ${SR[k][0]}">${SR[k][1]}</span>${SR[k][2]}</span>`).join('')}${LK.some(d=>d.kira)?'<span><span class="m27 kira" style="background:var(--bg)"></span>Titik perkiraan</span>':''}</div>`;
+
+ // saringan klaster dan pencarian
+ const chip=()=>{$('#kl27').innerHTML=[['*','Semua klaster',n,''],...C.klaster.map(k=>[k[0],k[1],hit(d=>d.kl===k[0]),k[2]])].map(([k,l,v,t])=>`<button data-kl="${esc(k)}" aria-pressed="${(S7.kl??'*')===k}"${t?` title="${esc(t)}"`:''}>${esc(l)}<small>${v}</small></button>`).join('')};
+ $('#kl27').onclick=e=>{const b=e.target.closest('[data-kl]');if(!b)return;const k=b.dataset.kl;S7.kl=k==='*'||S7.kl===k?null:k;chip();segar()};
+ $('#cari27').oninput=e=>{S7.cari=e.target.value.trim().toLowerCase();segar()};
+
+ // tabel
+ const H7=['No','Kabupaten/Kota','Provinsi','Klaster','Sertifikat lahan','Pengusulan melalui website','Kategori usulan','Luas usulan (ha)','Catatan kendala lahan'];
+ $('#th27').innerHTML=H7.map((h,i)=>`<th${i===7?' class="n"':''}>${h}</th>`).join('');
+ function tabel(v){$('#tb27').innerHTML=v.map(d=>{const c=[esc(d.no),`<button data-p27="${d.i}">${esc(d.kab)}</button>${d.kec?`<small class="mu27">Kec. ${esc(d.kec)}</small>`:''}`,esc(d.prov),
+   `<span title="${esc(kKl(d.kl))}">${esc(nKl(d.kl))}</span>`,`<span style="white-space:nowrap">${tsr(d.srt)}${SR[d.srt][3]}</span>`,WB[d.web],esc(d.kat||'–'),d.luas!=null?nf.format(d.luas):'–',esc(d.catatan||'–')];
+   return `<tr data-i="${d.i}"${d.i===S7.sel?' class="pilih"':''}>${c.map((x,i)=>`<td data-l="${H7[i]}"${i===7?' class="n"':''}>${x}</td>`).join('')}</tr>`}).join('')
+  ||`<tr><td colspan="${H7.length}" class="kosong">Tidak ada calon lokasi yang sesuai dengan pencarian.</td></tr>`;
+  $('#jt27').textContent=`Daftar calon lokasi (${v.length===n?n:v.length+' dari '+n})`}
+ $('#tb27').onclick=e=>{const b=e.target.closest('[data-p27]');if(!b)return;pilih(+b.dataset.p27,true);$('.p27').scrollIntoView({behavior:tenang?'auto':'smooth',block:'start'})};
+ $('#salin27').onclick=async e=>{const b=e.target,HS=['No','Kabupaten/Kota','Kecamatan','Provinsi','Klaster','Sertifikat lahan','Pengusulan melalui website','Kategori usulan','Luas usulan (ha)','Catatan kendala lahan'],
+   R=LK.filter(cocok).map(d=>[d.no,d.kab,d.kec,d.prov,nKl(d.kl),SR[d.srt][2],WB[d.web],d.kat,d.luas!=null?nf.format(d.luas):'',d.catatan]);
+  try{await navigator.clipboard.writeText([HS,...R].map(r=>r.map(x=>String(x??'').replace(/\s+/g,' ')).join('\t')).join('\n'));b.textContent='Tabel berhasil disalin'}
+  catch{getSelection().selectAllChildren($('#h-2027 table'));b.textContent='Tabel telah dipilih, tekan Ctrl+C'}setTimeout(()=>b.textContent='Salin tabel',3000)};
+
+ // panel rincian
+ function detail(){const el=$('#det27'),d=LK[S7.sel];
+  if(!d){const v=LK.filter(cocok),tp=v.filter(x=>x.lat==null).length;
+   el.innerHTML=`<div class="det"><p class="j27">Rincian calon lokasi</p><p>Menampilkan ${v.length} dari ${n} calon lokasi. Pilih titik di peta atau nama lokasi pada tabel untuk melihat rinciannya.</p>${tp?`<p class="awas">${tp} lokasi belum dapat ditampilkan di peta karena nama kabupaten/kota belum dikenali.</p>`:''}</div>`;return}
+  const kec=d.kec?`Kec. ${esc(d.kec)}, `:d.kecPeta?`Kec. ${esc(d.kecPeta)} (menurut titik koordinat), `:'',ok=d.dok.filter(x=>x[1]==='beres').length;
+  const B=[['Nomor urut',d.no],['Kategori usulan',d.kat],['Klaster',kKl(d.kl)],['Status lahan',d.lahan],['Jenis sertifikat',d.jenis],['Luas lahan usulan',ha(d.luas,d.luasT)],['Luas lahan sertifikat',ha(d.luasSert,d.luasS)],
+   ['Rentang luas',rentang(d.rentang)],['Pengusulan melalui website',d.web?WB[d.web]:''],['Hasil verifikasi lahan',d.verval],['Kesimpulan verifikasi',d.kesimpulan]].filter(x=>x[1]);
+  const ct=[MT[d.mutu],d.kecPeta&&d.kec&&d.kecPeta!==d.kec?`Titik koordinat berada di wilayah Kec. ${d.kecPeta}, berbeda dengan kecamatan yang tercatat.`:''].filter(Boolean);
+  el.innerHTML=`<div class="det"><div><p class="j27">${esc(d.kab)}</p><span class="mu27">${kec}${esc(d.prov)}</span></div><div class="stat">${tsr(d.srt)}${SR[d.srt][2]}</div>
+  ${d.catatan?`<div class="awas"><p><b>Catatan kendala lahan:</b> ${esc(d.catatan)}</p></div>`:''}<dl class="prog">${B.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>
+  ${d.dok.length?`<div class="asp" style="display:block;border:0;padding:0"><h3>Verifikasi dokumen<span>${ok} dari ${d.dok.length} sesuai</span></h3>${grupDok(d.dok).map(([g,xs])=>`${d.dok.length>3?`<h4>${g}</h4>`:''}${xs.map(x=>`<div>${tkn(x[1])}<span>${esc(x[0])}</span><span>${esc(x[2])}</span></div>`).join('')}`).join('')}</div>`
+  :'<p class="mu" style="margin:0">Dokumen pendukung belum diverifikasi.</p>'}${ct.length?`<p class="mu" style="margin:0">${ct.map(esc).join(' ')}</p>`:''}
+  <div class="rute">${d.lat!=null&&!d.kira?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lon}">Buka di Google Maps</a>`:''}<button data-tutup27>Tutup rincian</button></div></div>`}
+ $('#det27').onclick=e=>{if(e.target.closest('[data-tutup27]'))pilih(null)};
+
+ // peta, dibuat saat tab pertama kali dibuka
+ let m27=null,lapis=null,ubin7=null,lD7=null;const MK={};
+ const ikon=d=>L.divIcon({className:'i27',html:`<span class="m27 ${SR[d.srt][0]}${d.kira?' kira':''}${S7.sel===d.i?' pilih':''}">${SR[d.srt][1]}</span>`,iconSize:[22,22],iconAnchor:[11-(d.geser||0),11],tooltipAnchor:[d.geser||0,-12]});
+ const tip=d=>`<b>${esc(d.kab)}</b><br>${d.kec?`Kec. ${esc(d.kec)}, `:''}${esc(d.prov)}<br>${SR[d.srt][2]} · ${esc(nKl(d.kl))}${d.kira?'<br><i>Titik perkiraan</i>':''}`;
+ function buatPeta(){m27=L.map('kanvas27',{zoomSnap:.25,minZoom:3,maxZoom:17,zoomAnimation:!tenang,fadeAnimation:!tenang});
+  m27.attributionControl.setPrefix('');m27.attributionControl.addAttribution('Batas wilayah: BIG 2026');
+  m27.createPane('dasar').style.zIndex=250;lD7=L.geoJSON(FC,GD).addTo(m27);lapis=L.featureGroup().addTo(m27);
+  // lokasi dengan titik yang sama persis digeser sedikit supaya tidak saling menutupi
+  const sama={};for(const d of LK)if(d.lat!=null)(sama[d.lat+','+d.lon]??=[]).push(d);
+  for(const g of Object.values(sama))g.forEach((d,k)=>d.geser=Math.round((k-(g.length-1)/2)*18));
+  for(const d of LK){if(d.lat==null)continue;const mk=L.marker([d.lat,d.lon],{icon:ikon(d),riseOnHover:true,zIndexOffset:d.kira?0:200});
+   mk.bindTooltip(tip(d),{className:'t',direction:'top',opacity:1});mk.on('click',()=>pilih(d.i));
+   mk.on('add',()=>mk.getElement()?.setAttribute('aria-label',`${d.kab}: ${SR[d.srt][2]}`));MK[d.i]=mk}
+  $('#dasar27').onchange=e=>{const v=e.target.value;if(ubin7){ubin7.remove();ubin7=null}
+   if(v)ubin7=L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${v}/MapServer/tile/{z}/{y}/{x}`,{maxZoom:17,attribution:'Esri'}).addTo(m27);lD7.setStyle({fillOpacity:v?0:1,opacity:v?0:1})};
+  new ResizeObserver(()=>{if(S.tab==='2027')m27.invalidateSize()}).observe($('#kanvas27'));
+  const ada=LK.filter(d=>d.lat!=null);m27.fitBounds(ada.length?L.latLngBounds(ada.map(d=>[d.lat,d.lon])).pad(.04):NUS,{animate:false,padding:[14,14]});segar()}
+ function segar(){const v=LK.filter(cocok);if(lapis){lapis.clearLayers();for(const d of v)if(MK[d.i])MK[d.i].addTo(lapis)}tabel(v);if(S7.sel==null)detail()}
+ function pilih(i,terbang){const lama=S7.sel;S7.sel=i;
+  for(const k of [lama,i])if(k!=null&&MK[k]){MK[k].setIcon(ikon(LK[k]));MK[k].setZIndexOffset(k===i?1000:LK[k].kira?0:200)}
+  document.querySelectorAll('#tb27 tr[data-i]').forEach(tr=>tr.classList.toggle('pilih',+tr.dataset.i===i));detail();$('#det27').scrollTop=0;
+  const d=LK[i];if(terbang&&d&&d.lat!=null&&m27){const z=Math.max(m27.getZoom(),d.kira?8:11);if(tenang)m27.setView([d.lat,d.lon],z);else m27.flyTo([d.lat,d.lon],z,{duration:.8})}}
+ chip();tabel(LK);detail();
+ return{tampil(){if(!m27)buatPeta();else m27.invalidateSize()}}})();
 
 addEventListener('hashchange',dariHash);dariHash();
 const ro=new ResizeObserver(()=>{if(S.tab==='peta')map.invalidateSize()});ro.observe($('#kanvas'));
