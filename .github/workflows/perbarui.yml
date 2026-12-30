@@ -47,6 +47,7 @@ jobs:
           SNT_PENGGUNA: ${{ secrets.SNT_PENGGUNA }}
           SNT_SANDI: ${{ secrets.SNT_SANDI }}
           SNT_SITEPLAN: ${{ secrets.SNT_SITEPLAN }}
+          SNT_CSV_2027: ${{ secrets.SNT_CSV_2027 }}
           TZ: Asia/Jakarta
         run: |
           if [ -z "$SNT_CSV_GFORM" ]; then echo "Secret SNT_CSV_GFORM belum diisi."; exit 1; fi
@@ -55,3 +56,14 @@ jobs:
           if [ -d dashboard_snt_online ]; then cd dashboard_snt_online; fi
           if [ -n "$SNT_SITEPLAN" ]; then printf '%s\n' "$SNT_SITEPLAN" > "Siteplan SNT.csv"; else echo "Secret SNT_SITEPLAN kosong: dashboard dibuat tanpa site plan."; fi
           python buat_dashboard_snt.py > /dev/null
+          grep -q 'id="masuk"' dashboard_snt.html || { echo "Dashboard tidak terkunci, dibatalkan."; exit 1; }
+          cp dashboard_snt.html "$GITHUB_WORKSPACE/situs/index.html"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: situs
+
+      - id: terbit
+        uses: actions/deploy-pages@v4
